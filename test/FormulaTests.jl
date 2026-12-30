@@ -74,11 +74,15 @@ end
     @test_throws ArgumentError mediateResponse("dominant", D, U, b_min, b_base, b_max)
 end
 
+# top-level functions, so that the measurement does not include boxing a result held in an untyped local
+_aggregate(xs) = aggregateResponse(Val(:multivariate_hill), xs)
+_mediate(D, U) = mediateResponse(Val(:decreasing_dominant), D, U, 0.0, 1.0, 5.0)
+_aggregateAllocations(xs) = @allocated _aggregate(xs)
+_mediateAllocations(D, U) = @allocated _mediate(D, U)
+
 @testset "formulas do not allocate" begin
     xs = (4.0, 1.0, 2.0)
-    aggregate(xs) = aggregateResponse(Val(:multivariate_hill), xs)
-    mediate(D, U) = mediateResponse(Val(:decreasing_dominant), D, U, 0.0, 1.0, 5.0)
-    aggregate(xs); mediate(0.5, 0.25)
-    @test (@allocated aggregate(xs)) == 0
-    @test (@allocated mediate(0.5, 0.25)) == 0
+    _aggregateAllocations(xs); _mediateAllocations(0.5, 0.25)
+    @test _aggregateAllocations(xs) == 0
+    @test _mediateAllocations(0.5, 0.25) == 0
 end
