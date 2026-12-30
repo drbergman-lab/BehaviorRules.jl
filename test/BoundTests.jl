@@ -157,6 +157,16 @@ end
     @test allocations(bound, _CELL, nothing) == 0
 end
 
+# At top level, as `evaluateBound` is, so that the measurement is of the calls alone.
+function wrappedTotal(rules, cell, base)
+    total = 0.0
+    for rule in rules
+        total += rule(cell, base)
+    end
+    return total
+end
+wrappedAllocations(rules, cell, base) = (wrappedTotal(rules, cell, base); @allocated wrappedTotal(rules, cell, base))
+
 @testset "bound rules — one list of rules of different shapes" begin
     #! each shape is its own type, so a list of them is called through a wrapper with a fixed signature
     shapes = [BehaviorRule("a", Mediator(; increasing=Branch([PartialHill("oxygen", 5, 2)], 3.0))),
@@ -164,9 +174,8 @@ end
               BehaviorRule("c", Mediator(; kind=:neutral, increasing=Branch([Hill("damage", 0.1, 2), "ratio", RawSignal("dead", true)], 2.0; kind=:median)); type=:accumulator)]
     Wrapped = FunctionWrapper{Float64,Tuple{TestCell,Float64}}
     wrapped = Wrapped[Wrapped(let bound = bindRule(rule, cellAccessor); (cell, base) -> evaluateRule(bound, cell, base); end) for rule in shapes]
-    total(rules, cell, base) = (s = 0.0; for rule in rules; s += rule(cell, base); end; s)
-    @test total(wrapped, _CELL, 1.5) ≈ sum(evaluateRule(rule, _CELL_VALUES; base=1.5) for rule in shapes)
-    @test (total(wrapped, _CELL, 1.5); @allocated total(wrapped, _CELL, 1.5)) == 0
+    @test wrappedTotal(wrapped, _CELL, 1.5) ≈ sum(evaluateRule(rule, _CELL_VALUES; base=1.5) for rule in shapes)
+    @test wrappedAllocations(wrapped, _CELL, 1.5) == 0
 end
 
 @testset "bound rules — immutable and shared across threads" begin
