@@ -3,28 +3,50 @@ export validateElements, validateHillParameters, validateLinearParameters, valid
 export validateResponseLimits, validateBehaviorEndpoints, throwOnError
 
 """
-    ValidationIssue(severity::Symbol, where::String, message::String)
+    ValidationIssue(severity::Symbol, where::String, message::String, kind::Symbol=:invalid)
 
 A single finding from one of the checks, such as [`validateHillParameters`](@ref).
 `severity` is `:error` (the rule is not valid) or `:warning` (likely benign, but
 the rule may not behave as intended). `where` says which rule or signal the
 finding is about.
+
+`kind` says what was found, so that a program can treat one kind differently
+from the severity it was reported with:
+
+| `kind`          | Finding                                                    |
+|-----------------|------------------------------------------------------------|
+| `:invalid`      | a value that is not allowed                                |
+| `:missing`      | a required element is absent                               |
+| `:unrecognized` | an element whose name is not part of the grammar           |
+| `:no_signals`   | a behavior or mediator with neither branch of signals      |
+| `:no_effect`    | an element that is recognized but does nothing where it is |
 """
 struct ValidationIssue
     severity::Symbol
     where::String
     message::String
+    kind::Symbol
 end
+ValidationIssue(severity::Symbol, where::AbstractString, message::AbstractString) = ValidationIssue(severity, where, message, :invalid)
 
 """
-    validateElements(kind::AbstractString, names; location::AbstractString="") -> Vector{ValidationIssue}
+    validateElements(kind::AbstractString, names; location::AbstractString="",
+                     unrecognized::Symbol=:warning, no_signals::Symbol=:warning) -> Vector{ValidationIssue}
 
 Check the names of the child elements of one element against
-[`elementNames`](@ref)`(kind)`. These are errors: an unrecognized name, a
-missing required element, and a behavior or mediator with neither
-`<decreasing_signals>` nor `<increasing_signals>`. A `<type>` in a
-`partial_hill`, `hill`, or `identity` signal is a warning because it has no
-effect.
+[`elementNames`](@ref)`(kind)`. A missing required element is an error. A
+`<type>` in a `partial_hill`, `hill`, or `identity` signal is a warning because
+it has no effect.
+
+Two findings are warnings by default and become errors on request:
+
+- `unrecognized`: the severity of a name that is not part of the grammar.
+- `no_signals`: the severity of a behavior or mediator with neither
+  `<decreasing_signals>` nor `<increasing_signals>`. Such a rule responds to
+  nothing and holds its base value.
+
+Each is `:warning` or `:error`. The `kind` field of each
+[`ValidationIssue`](@ref) says which finding it is.
 
 `names` is any collection of strings. As in every check,
 `location` says where the values are from and becomes the `where` field of the
@@ -34,12 +56,19 @@ issues.
 ```jldoctest
 julia> issues = validateElements("heaviside", ["treshold", "applies_to_dead"]);
 
-julia> foreach(issue -> println(issue.message), issues)
-unrecognized element <treshold> in a heaviside signal; expected one of threshold, applies_to_dead, type
-missing required <threshold> in a heaviside signal
+julia> foreach(issue -> println(issue.severity, " (", issue.kind, "): ", issue.message), issues)
+warning (unrecognized): unrecognized element <treshold> in a heaviside signal; expected one of threshold, applies_to_dead, type
+error (missing): missing required <threshold> in a heaviside signal
+
+julia> only(validateElements("behavior", ["base_value"]; no_signals=:error)).severity
+:error
 ```
 """
-function validateElements(kind::AbstractString, names; location::AbstractString="")
+function validateElements(kind::AbstractString, names; location::AbstractString="",
+                          unrecognized::Symbol=:warning, no_signals::Symbol=:warning)
+    for severity in (unrecognized, no_signals)
+        severity in (:warning, :error) || throw(ArgumentError("A severity must be :warning or :error, got :$severity."))
+    end
     issues = ValidationIssue[]
     names = unique(names)
     required, optional = elementNames(kind)
@@ -48,16 +77,16 @@ function validateElements(kind::AbstractString, names; location::AbstractString=
     for child in names
         (child in required || child in optional) && continue
         if child == "type" && type in ("partial_hill", "hill", "identity")
-            push!(issues, ValidationIssue(:warning, location, "<type> has no effect in $parent"))
+            push!(issues, ValidationIssue(:warning, location, "<type> has no effect in $parent", :no_effect))
         else
-            push!(issues, ValidationIssue(:error, location, "unrecognized element <$child> in $parent; expected one of $(join((required..., optional...), ", "))"))
+            push!(issues, ValidationIssue(unrecognized, location, "unrecognized element <$child> in $parent; expected one of $(join((required..., optional...), ", "))", :unrecognized))
         end
     end
     for child in required
-        child in names || push!(issues, ValidationIssue(:error, location, "missing required <$child> in $parent"))
+        child in names || push!(issues, ValidationIssue(:error, location, "missing required <$child> in $parent", :missing))
     end
     if (kind == "behavior" || type == "mediator") && !any(in(names), _BRANCHES)
-        push!(issues, ValidationIssue(:error, location, "must have at least one of <decreasing_signals> or <increasing_signals> in $parent"))
+        push!(issues, ValidationIssue(no_signals, location, "neither <decreasing_signals> nor <increasing_signals> in $parent, which then holds its base value", :no_signals))
     end
     return issues
 end

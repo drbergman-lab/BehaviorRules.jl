@@ -90,6 +90,11 @@ end
     end
     @test aggregateResponse("multivariate_hill", (1.0, Inf)) == 1.0
     @test aggregateResponse("multivariate_hill", (1e308, 1e308)) == 1.0
+    #! the result is clamped to [0, 1]; the values are the caller's to clamp
+    @test aggregateResponse("multivariate_hill", (-0.5,)) == 0.0
+    @test aggregateResponse("multivariate_hill", (-1.0,)) == 0.0
+    @test aggregateResponse("multivariate_hill", (-2.0,)) == 1.0
+    @test aggregateResponse("multivariate_hill", (-0.5, 1.5)) == 0.5
     @test_throws UnsupportedRuleError aggregateResponse("custom", xs)
     @test_throws ArgumentError aggregateResponse("average", xs)
 end

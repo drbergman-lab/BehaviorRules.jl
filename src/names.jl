@@ -26,11 +26,11 @@ const _ELEMENTS = (
     behavior     = (required=(), optional=("type", "base_value", "behavior_base", "behavior_saturation", "mediator", _BRANCHES...)),
     mediator     = (required=(), optional=("base_value", "mediator", _BRANCHES...)),
     aggregator   = (required=(), optional=("aggregator", "max_response", "signal")),
-    partial_hill = (required=("half_max", "hill_power", "applies_to_dead"), optional=("reference",)),
-    hill         = (required=("half_max", "hill_power", "applies_to_dead"), optional=("reference",)),
-    linear       = (required=("signal_min", "signal_max", "applies_to_dead"), optional=("type",)),
-    heaviside    = (required=("threshold", "applies_to_dead"), optional=("type",)),
-    identity     = (required=("applies_to_dead",), optional=("reference",)),
+    partial_hill = (required=("half_max", "hill_power"), optional=("applies_to_dead", "reference")),
+    hill         = (required=("half_max", "hill_power"), optional=("applies_to_dead", "reference")),
+    linear       = (required=("signal_min", "signal_max"), optional=("applies_to_dead", "type")),
+    heaviside    = (required=("threshold",), optional=("applies_to_dead", "type")),
+    identity     = (required=(), optional=("applies_to_dead", "reference")),
 )
 
 _normalize(s::AbstractString) = replace(lowercase(s), r"[_\s\-]" => "")
@@ -152,7 +152,7 @@ any other `kind`. To check a list of names, use [`validateElements`](@ref).
 # Examples
 ```jldoctest
 julia> elementNames("linear")
-(required = ("signal_min", "signal_max", "applies_to_dead"), optional = ("type",))
+(required = ("signal_min", "signal_max"), optional = ("applies_to_dead", "type"))
 ```
 """
 function elementNames(kind::AbstractString)

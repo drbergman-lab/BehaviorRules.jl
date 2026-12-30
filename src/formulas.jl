@@ -160,8 +160,10 @@ the formula at compile time.
 | `first`             | x₁                 |
 | `custom`            | supplied by the simulator |
 
-An infinite sum in `multivariate_hill` gives `1`. The `custom` aggregator
-throws an [`UnsupportedRuleError`](@ref).
+The result of `multivariate_hill` is clamped to `[0, 1]`, and an infinite sum
+gives `1`. The values themselves are not clamped: a caller whose values can be
+negative decides what to do with them before aggregating. The `custom`
+aggregator throws an [`UnsupportedRuleError`](@ref).
 
 # Examples
 ```jldoctest
@@ -179,7 +181,7 @@ function aggregateResponse(aggregator::AbstractString, xs)
 end
 aggregateResponse(aggregator::Val, xs) = isempty(xs) ? 0.0 : _reduce(aggregator, xs)
 
-_reduce(::Val{:multivariate_hill}, xs) = saturatingResponse(sum(xs))
+_reduce(::Val{:multivariate_hill}, xs) = clamp(saturatingResponse(sum(xs)), 0.0, 1.0)
 _reduce(::Val{:sum},               xs) = sum(xs)
 _reduce(::Val{:product},           xs) = prod(xs)
 _reduce(::Val{:min},               xs) = minimum(xs)
