@@ -18,10 +18,10 @@ one definition of:
 - the response formulas (`hillResponse`, `linearResponse`,
   `aggregateResponse`, `mediateResponse`, …);
 - rules as a tree of types (`Hill`, `Aggregator`, `Mediator`,
-  `BehaviorRule`, …), with a reference evaluation (`evaluateRule`);
-- rules compiled for a simulator's inner loop (`bindRule`), with the
-  direction of each signal and the kind of each aggregator and mediator
-  resolved at compile time, and no allocation per evaluation;
+  `BehaviorRule`, …), with the direction of each signal and the kind of each
+  aggregator and mediator as type parameters, so that evaluating a rule
+  (`evaluateRule`) chooses its formulas at compile time and allocates nothing;
+- a simulator's own readers for the raw signals of a rule (`bindRule`);
 - the XML file format for rules (`readRules`, `writeRules`,
   `validateRulesFile`).
 

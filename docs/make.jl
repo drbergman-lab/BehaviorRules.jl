@@ -22,7 +22,7 @@ makedocs(;
             "lib/validate.md",
             "lib/formulas.md",
             "lib/tree.md",
-            "lib/bound.md",
+            "lib/simulator.md",
             "lib/files.md",
         ],
     ]

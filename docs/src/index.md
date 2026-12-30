@@ -23,11 +23,11 @@ first three parts are functions of plain strings and numbers:
 
 The others hold whole rules:
 
-- [Rules as a tree](lib/tree.md): types for signals, rules, and rulesets, a
-  reference evaluation of them, and the rule that a dead cell follows.
-- [Evaluating rules in a simulator](lib/bound.md): a rule compiled for
-  evaluation for every agent at every step, with no dispatch at run time and
-  no allocation.
+- [Rules as a tree](lib/tree.md): types for signals, rules, and rulesets, and
+  the evaluation of them.
+- [Evaluating rules in a simulator](lib/simulator.md): giving a rule the
+  simulator's readers, so that it is evaluated for every agent at every step
+  with no dispatch at run time and no allocation.
 - [Files and profiles](lib/files.md): reading and writing rules as XML, and
   checking them against the part of the standard that one program accepts.
 

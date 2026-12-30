@@ -52,7 +52,7 @@ end
 @testset "deadCellRule" begin
     alive(name) = Hill(RawSignal(name, false), 1, 2)
     dead(name) = Hill(RawSignal(name, true), 1, 2)
-    inputs(rule, side) = getfield(rule.mediator, side).aggregator.inputs
+    inputs(rule, side) = collect(getfield(rule.mediator, side).aggregator.inputs)
     rule = BehaviorRule("b", Mediator(; decreasing=Branch([alive("a"), dead("d")], 0.0; kind=:sum), increasing=Branch([alive("b")], 2.0), base_value=1.0))
 
     dropped = deadCellRule(rule, :drop)
@@ -82,7 +82,7 @@ end
     kept = inputs(deadCellRule(nested, :zero_response), :increasing)
     @test length(kept) == 5
     @test kept[2] == Linear(Aggregator([ConstantSignal(0)]), 0, 1)
-    @test deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([dead("d")]))), :drop).mediator.increasing.aggregator.inputs == [dead("d")]
+    @test deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([dead("d")]))), :drop).mediator.increasing.aggregator.inputs == (dead("d"),)
     #! every transformer is rebuilt around what is left of its input
     mixed = Aggregator([RawSignal("a", false), RawSignal("d", true)]; kind=:sum)
     left = Aggregator([RawSignal("d", true)]; kind=:sum)

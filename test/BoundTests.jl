@@ -26,15 +26,17 @@ allocations(bound, cell, base) = (evaluateBound(bound, cell, base); @allocated e
 
 function checkBound(rule; base=1.0)
     bound = bindRule(rule, cellAccessor)
-    @test bound isa BoundRule
-    @test bound.rule === rule
+    #! binding changes only the readers: same rule, same shape
+    @test bound isa BehaviorRule{rule.type}
+    @test isconcretetype(typeof(rule)) && isconcretetype(typeof(bound))
+    @test rawSignalNames(bound) == rawSignalNames(rule)
     @test evaluateBound(bound, _CELL, base) ≈ evaluateRule(rule, _CELL_VALUES; base=base)
     @test (@inferred evaluateBound(bound, _CELL, base)) isa Float64
     @test allocations(bound, _CELL, base) == 0
     return bound
 end
 
-@testset "bound rules agree with the tree" begin
+@testset "bound rules agree with the rule as read" begin
     transformers = [PartialHill("oxygen", 5, 2), Hill("pressure", 0.5, 4), Hill(Reference("oxygen", 2), 3, 2),
                     PartialHill(Reference("oxygen", 20; increasing=false), 6, 1.5), Linear("damage", 0, 1),
                     Linear("pressure", 0.1, 0.9; increasing=false), Heaviside("contacts", 2),
@@ -55,12 +57,17 @@ end
     down = bindRule(BehaviorRule("b", Mediator(; increasing=Branch([Linear("oxygen", 0, 10; increasing=false)], 2.0))), cellAccessor)
     @test typeof(up) != typeof(down)
     @test isconcretetype(typeof(up))
-    linear = only(up.mediator.increasing.inputs)
-    @test linear isa BehaviorRules.BoundLinear{:increasing}
+    linear = only(up.mediator.increasing.aggregator.inputs)
+    @test linear isa Linear{:increasing} && linear.increasing
     @test linear.inverse_range == inverseRange(0, 10)
-    @test only(down.mediator.increasing.inputs) isa BehaviorRules.BoundLinear{:decreasing}
-    @test up.mediator isa BehaviorRules.BoundMediator{:decreasing_dominant}
-    @test up.mediator.increasing isa BehaviorRules.BoundAggregator{:multivariate_hill}
+    @test only(down.mediator.increasing.aggregator.inputs) isa Linear{:decreasing}
+    @test up.mediator isa Mediator{:decreasing_dominant}
+    @test up.mediator.increasing.aggregator isa Aggregator{:multivariate_hill}
+    #! the same holds as soon as a rule is made, before any binding
+    @test Linear("oxygen", 0, 10; increasing=false) isa Linear{:decreasing,RawSignal{Nothing}}
+    @test Heaviside("x", 1) isa Heaviside{:increasing} && Reference("x", 1; increasing=false) isa Reference{:decreasing}
+    @test BehaviorRule("b", Mediator(; kind="neutral"); type="accumulator") isa BehaviorRule{:accumulator,<:Mediator{:neutral}}
+    @test :increasing in propertynames(linear) && :kind in propertynames(up.mediator) && :type in propertynames(up)
 end
 
 @testset "bound rules — base and limits" begin
@@ -127,8 +134,8 @@ end
     @test_throws ErrorException evaluateRule(bound, _CELL; base=1.0)
     @test_throws MissingSignalError bindRule(rule, name -> name == "oxygen" ? (cell -> cell.oxygen) : nothing)
     @test isnothing(bindRule(nothing, cellAccessor))
-    @test sprint(show, bindRule(rule, cellAccessor)) == "BoundRule(\"b\", :setter, 2 raw signals)"
-    @test repr("text/plain", bindRule(rule, cellAccessor)) == "BoundRule(\"b\", :setter, 2 raw signals)"
+    #! binding again replaces the readers
+    @test evaluateRule(bindRule(bound, cellAccessor), _CELL; base=1.0) ≈ evaluateRule(rule, _CELL_VALUES; base=1.0)
     @test isnothing(bindRule(nothing, cellAccessor; custom_aggregator=sum))
     #! any context: here a named tuple, and a dictionary
     @test evaluateRule(bindRule(rule, name -> (values -> values[name])), _CELL_VALUES; base=1.0) ≈ evaluateRule(rule, _CELL_VALUES; base=1.0)
@@ -140,7 +147,9 @@ end
     for policy in (:drop, :zero_response)
         dead = deadCellRule(rule, policy)
         bound = checkBound(dead)
-        @test rawSignalNames(bound.rule) == ["oxygen"]
+        @test rawSignalNames(bound) == ["oxygen"]
+        #! a rule that is already bound keeps its readers
+        @test evaluateRule(deadCellRule(bindRule(rule, cellAccessor), policy), _CELL) == evaluateRule(bound, _CELL)
     end
     silent = BehaviorRule("b", Mediator(; increasing=Branch([Hill("damage", 0.1, 2)], 3.0)))
     @test isnothing(bindRule(deadCellRule(silent, :drop), cellAccessor))
@@ -150,11 +159,18 @@ end
     rule = BehaviorRule("b", Mediator(; kind=:custom, decreasing=Branch([Linear("pressure", 0, 1)], 0.0; kind=:sum),
                                        increasing=Branch([Linear("oxygen", 0, 10), Linear("damage", 0, 1)], 4.0; kind=:custom), base_value=1.0))
     @test_throws UnsupportedRuleError bindRule(rule, cellAccessor)
+    @test_throws UnsupportedRuleError evaluateRule(rule, _CELL_VALUES)
+    @test_throws UnsupportedRuleError evaluateSignal(rule.mediator.increasing.aggregator, _CELL_VALUES)
+    @test_throws ArgumentError Aggregator(:sum, ("oxygen",), sum)
+    @test_throws ArgumentError Mediator(:neutral, Branch(), Branch(), 1.0, +)
     @test_throws UnsupportedRuleError bindRule(rule, cellAccessor; custom_aggregator=maximum)
     bound = bindRule(rule, cellAccessor; custom_aggregator=xs -> xs[1] * xs[2], custom_mediator=(D, U, b_min, b_base, b_max) -> b_base + U * b_max - D)
     @test evaluateBound(bound, _CELL, nothing) ≈ 1.0 + (0.75 * 0.2) * 4.0 - 0.4
     @test (@inferred evaluateBound(bound, _CELL, nothing)) isa Float64
     @test allocations(bound, _CELL, nothing) == 0
+    #! the functions stay with the rule: through dead cells, and through binding again without them
+    @test evaluateRule(bindRule(bound, cellAccessor), _CELL) == evaluateRule(bound, _CELL)
+    @test evaluateRule(deadCellRule(bound, :zero_response), _CELL) == 1.0
 end
 
 # At top level, as `evaluateBound` is, so that the measurement is of the calls alone.
@@ -181,9 +197,8 @@ end
 @testset "bound rules — immutable and shared across threads" begin
     rule = BehaviorRule("b", Mediator(; decreasing=Branch([Hill("pressure", 0.5, 2)], 0.0), increasing=Branch([Linear("oxygen", 0, 10), Aggregator(["damage", "ratio"]; kind=:max)], 3.0), base_value=1.0))
     bound = bindRule(rule, cellAccessor)
-    immutable(x) = !ismutabletype(typeof(x)) && all(immutable(getfield(x, i)) for i in 1:nfields(x) if !(getfield(x, i) isa Union{Function,Number,Nothing}))
-    @test immutable(bound.mediator)
-    @test isbitstype(typeof(bound.mediator))
+    immutable(x) = !ismutabletype(typeof(x)) && all(immutable(getfield(x, i)) for i in 1:nfields(x) if !(getfield(x, i) isa Union{Function,Number,Nothing,String}))
+    @test immutable(bound)
     cells = [TestCell(20rand(), rand(), rand(), rand(0:5), rand(Bool), rand(1:9) // 10) for _ in 1:2000]
     serial = [evaluateRule(bound, cell, 1.0) for cell in cells]
     threaded = similar(serial)

@@ -405,10 +405,14 @@ function _namedInput(s::Union{PartialHill,Hill})
 end
 _namedInput(::AbstractSignal) = nothing
 
-function _writeInputs!(parent::XMLElement, inputs::Vector{AbstractSignal})
-    keys = map(_siblingKey, inputs)
+function _writeInputs!(parent::XMLElement, inputs::Tuple)
+    keys = Tuple{String,String}[]
+    for input in inputs
+        push!(keys, _siblingKey(input))
+    end
     seen = Dict{Tuple{String,String},Int}()
-    for (input, key) in zip(inputs, keys)
+    for (i, key) in enumerate(keys)
+        input = inputs[i]
         e = new_child(parent, "signal")
         n = seen[key] = get(seen, key, 0) + 1
         _fill!(e, input)

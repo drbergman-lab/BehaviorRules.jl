@@ -5,11 +5,12 @@ CollapsedDocStrings = true
 # Evaluating rules in a simulator
 
 A simulator evaluates each rule for every agent at every step, so the cost of
-one evaluation matters. [`bindRule`](@ref) turns a rule into a
-[`BoundRule`](@ref), in which everything that selects a formula is part of
-the type: the direction of each signal, the kind of each aggregator and
-mediator, the inputs of each aggregator, and the simulator's own function for
-reading each raw signal. Julia compiles one method for the whole rule, so
+one evaluation matters. Everything that selects a formula is already part of
+the type of a rule as read: the direction of each signal, the kind of each
+aggregator and mediator, and the inputs of each aggregator. The one thing a
+file cannot say is how the simulator reads a raw signal. [`bindRule`](@ref)
+returns the same rule with the simulator's own reader in each
+[`RawSignal`](@ref). Julia then compiles one method for the whole rule, so
 evaluating it makes no decisions at run time about which formula to use and
 allocates nothing.
 
@@ -26,13 +27,12 @@ dead = bindRule(deadCellRule(rule, rules.dead_cells), name -> get(readers, name,
 evaluateRule(live, cell; base=base_value_of_the_behavior)
 ```
 
-Bind once per rule and cell type, before the simulation starts: binding
-itself is not fast, and each distinct shape of rule is compiled once, the
-first time it is evaluated. The values agree with
-`evaluateRule(rule, values; base)` on the unbound rule, which stays the
-reference.
+Bind once per rule, before the simulation starts. Each distinct shape of
+rule is compiled once, the first time it is evaluated. A rule without readers
+is evaluated by the same code, with the raw signals looked up by name:
+`evaluateRule(rule, Dict("oxygen" => 10.0); base)`.
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["bound.jl"]
+Pages = ["bind.jl"]
 ```

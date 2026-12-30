@@ -1,35 +1,89 @@
-export evaluateSignal, evaluateRule, rawSignalNames, MissingSignalError
+export evaluateSignal, evaluateRule, MissingSignalError
 
 #=
-Evaluate a tree from the formulas. This is the reference meaning of a rule, for
-checks, plots, and tests. To evaluate a rule for every agent at every step,
-bind it first: see bound.jl.
+Evaluate a rule from the formulas. There is one evaluator. The direction of
+each signal, the kind of each aggregator and mediator, and the type of every
+input are type parameters (see tree.jl), so Julia compiles one method for a
+whole rule with the formulas already chosen: no dispatch at run time and no
+allocation.
+
+The only thing a file cannot say is how to read a raw signal. A rule as read
+has no readers, and its raw signals are looked up by name in what it is given
+(a dictionary, or a function of the name), which suits checks, plots, and
+tests. A simulator calls `bindRule` (bind.jl) once to put its own reader in
+each raw signal, and then evaluates the rule for every agent at every step.
 =#
 
 """
     MissingSignalError(name::String)
 
 Thrown by [`evaluateSignal`](@ref) and [`evaluateRule`](@ref) when the values
-they are given do not include the raw signal `name`.
+they are given do not include the raw signal `name`, and by [`bindRule`](@ref)
+when there is no reader for it.
 """
 struct MissingSignalError <: Exception
     name::String
 end
 Base.showerror(io::IO, e::MissingSignalError) = print(io, "MissingSignalError: no value supplied for signal '", e.name, "'")
 
-_rawValue(values::AbstractDict, name::String) = haskey(values, name) ? float(values[name]) : throw(MissingSignalError(name))
-_rawValue(values, name::String) = float(values(name))
+_rawValue(values::AbstractDict, name::String) = haskey(values, name) ? Float64(values[name]) : throw(MissingSignalError(name))
+_rawValue(values, name::String) = Float64(values(name))
+
+@inline _value(s::RawSignal{Nothing}, context) = _rawValue(context, s.name)
+@inline _value(s::RawSignal, context) = Float64(s.reader(context))
+@inline _value(s::ConstantSignal, context) = s.value
+@inline _value(s::Reference{D}, context) where {D} = referenceDifference(Val(D), _value(s.input, context), s.value)
+@inline _value(s::PartialHill, context) = partialHillResponse(_value(s.input, context), s.half_max_distance, s.hill_power)
+@inline _value(s::Hill, context) = hillResponse(_value(s.input, context), s.half_max_distance, s.hill_power)
+@inline _value(s::Linear{D}, context) where {D} = linearResponse(Val(D), _value(s.input, context), s.signal_min, s.signal_max, s.inverse_range)
+@inline _value(s::Heaviside{D}, context) where {D} = heavisideResponse(Val(D), _value(s.input, context), s.threshold)
+@inline _value(s::Aggregator{K,Nothing}, context) where {K} = Float64(aggregateResponse(Val(K), _values(s.inputs, context)))
+@inline _value(s::Aggregator{:custom}, context) = Float64(s.custom(_values(s.inputs, context)))
+_value(::Aggregator{:custom,Nothing}, context) =
+    throw(UnsupportedRuleError("custom aggregator: pass its function to bindRule as `custom_aggregator`"))
+@inline _value(m::Mediator, context) = _mediate(m, context, nothing)
+
+#=
+The values of the inputs of an aggregator, as a tuple. Generated so that it is
+one expression per input whatever their number: `map` over a tuple is not
+inferred past a few dozen elements.
+=#
+@generated function _values(inputs::T, context) where {T<:Tuple}
+    return Expr(:tuple, (:(_value(getfield(inputs, $i), context)) for i in 1:fieldcount(T))...)
+end
+
+@inline _baseValue(own::Float64, base) = own
+@inline _baseValue(::Nothing, base::Real) = Float64(base)
+_baseValue(::Nothing, ::Nothing) = throw(ArgumentError("The mediator has no base value. Give it a base_value or, for the mediator of a rule, pass `base` to evaluateRule."))
+
+@inline function _mediate(m::Mediator, context, base)
+    D = _value(m.decreasing.aggregator, context)
+    U = _value(m.increasing.aggregator, context)
+    b_base = _baseValue(m.base_value, base)
+    return _mediateResponse(m, D, U, something(m.decreasing.max_response, b_base), b_base, something(m.increasing.max_response, b_base))
+end
+@inline _mediateResponse(::Mediator{K,Nothing}, D, U, b_min, b_base, b_max) where {K} = Float64(mediateResponse(Val(K), D, U, b_min, b_base, b_max))
+@inline _mediateResponse(m::Mediator{:custom}, D, U, b_min, b_base, b_max) = Float64(m.custom(D, U, b_min, b_base, b_max))
+_mediateResponse(::Mediator{:custom,Nothing}, D, U, b_min, b_base, b_max) =
+    throw(UnsupportedRuleError("custom mediator: pass its function to bindRule as `custom_mediator`"))
+
+# Without a base value of its own, a setter takes the cell type's and a rate is 0.
+@inline _fallbackBase(::BehaviorRule{:setter}, base) = base
+@inline _fallbackBase(::BehaviorRule, base) = 0.0
 
 """
-    evaluateSignal(signal::AbstractSignal, values) -> Float64
+    evaluateSignal(signal::AbstractSignal, context) -> Float64
 
-Return the value of `signal`. `values` gives the raw signals: a dictionary
-from name to number, or a function of the name. A name missing from a
-dictionary throws a [`MissingSignalError`](@ref).
+Return the value of `signal`. For a signal as read from a file, `context`
+gives the raw signals: a dictionary from name to number, or a function of the
+name; a name missing from a dictionary throws a [`MissingSignalError`](@ref).
+For a signal with readers from [`bindRule`](@ref), `context` is passed to
+them, untouched.
 
-A `custom` aggregator or mediator throws an [`UnsupportedRuleError`](@ref),
-and a [`Mediator`](@ref) without a `base_value` throws an `ArgumentError`;
-use [`evaluateRule`](@ref) for the mediator of a rule.
+A `custom` aggregator or mediator without its function throws an
+[`UnsupportedRuleError`](@ref), and a [`Mediator`](@ref) without a
+`base_value` throws an `ArgumentError`; use [`evaluateRule`](@ref) for the
+mediator of a rule.
 
 # Examples
 ```jldoctest
@@ -40,40 +94,25 @@ julia> evaluateSignal(Aggregator(["a", Linear("b", 0, 4)]; kind=:sum), name -> 2
 2.5
 ```
 """
-evaluateSignal(s::RawSignal, values) = _rawValue(values, s.name)
-evaluateSignal(s::ConstantSignal, values) = s.value
-evaluateSignal(s::Reference, values) = referenceDifference(evaluateSignal(s.input, values), s.value; increasing=s.increasing)
-evaluateSignal(s::PartialHill, values) = partialHillResponse(evaluateSignal(s.input, values), s.half_max_distance, s.hill_power)
-evaluateSignal(s::Hill, values) = hillResponse(evaluateSignal(s.input, values), s.half_max_distance, s.hill_power)
-evaluateSignal(s::Linear, values) = _linear(s, evaluateSignal(s.input, values))
-
-# The direction is a field, so pick between the two methods that hold the formulas.
-_linear(s::Linear, x::Real) = s.increasing ? linearResponse(Val(:increasing), x, s.signal_min, s.signal_max, s.inverse_range) :
-                                             linearResponse(Val(:decreasing), x, s.signal_min, s.signal_max, s.inverse_range)
-evaluateSignal(s::Heaviside, values) = heavisideResponse(evaluateSignal(s.input, values), s.threshold; increasing=s.increasing)
-evaluateSignal(s::Aggregator, values) = float(aggregateResponse(Val(s.kind), Float64[evaluateSignal(input, values) for input in s.inputs]))
-evaluateSignal(s::Mediator, values) = _mediate(s, values, s.base_value)
-
-function _mediate(m::Mediator, values, base::Union{Nothing,Real})
-    isnothing(base) && throw(ArgumentError("The mediator has no base value. Give it a base_value or, for the mediator of a rule, pass `base` to evaluateRule."))
-    D = evaluateSignal(m.decreasing.aggregator, values)
-    U = evaluateSignal(m.increasing.aggregator, values)
-    b_min = something(m.decreasing.max_response, base)
-    b_max = something(m.increasing.max_response, base)
-    return float(mediateResponse(Val(m.kind), D, U, b_min, base, b_max))
-end
+@inline evaluateSignal(signal::AbstractSignal, context) = _value(signal, context)
 
 """
-    evaluateRule(rule::BehaviorRule, values; base=nothing) -> Float64
+    evaluateRule(rule::BehaviorRule, context; base=nothing) -> Float64
+    evaluateRule(rule::BehaviorRule, context, base) -> Float64
 
-Return the value of the mediator of `rule`, with `values` as in
+Return the value of the mediator of `rule`, with `context` as in
 [`evaluateSignal`](@ref). For a `:setter` this is the value of the behavior;
 for an `:accumulator` or `:attenuator` it is the rate at which the behavior
-moves.
+moves. The result is not clamped: a rate can be negative.
 
 `base` is the behavior's value for the cell type. A setter whose mediator has
 no `base_value` uses it, and throws an `ArgumentError` without it. A max
 response that was omitted is the base value.
+
+Each shape of rule is its own type, so calling the rules of a cell type from a
+list dispatches once per rule; everything inside the call is static. The form
+with `base` as an argument has a fixed signature and return type for that
+boundary, for example in a `FunctionWrapper{Float64,Tuple{Cell,Float64}}`.
 
 # Examples
 ```jldoctest
@@ -83,25 +122,5 @@ julia> evaluateRule(rule, Dict("oxygen" => 10.0); base=1.0)
 2.0
 ```
 """
-function evaluateRule(rule::BehaviorRule, values; base::Union{Nothing,Real}=nothing)
-    b_base = rule.mediator.base_value
-    if isnothing(b_base)
-        b_base = rule.type === :setter ? base : 0.0
-    end
-    return _mediate(rule.mediator, values, b_base)
-end
-
-"""
-    rawSignalNames(x) -> Vector{String}
-
-Return the names of the raw signals that a signal, a [`BehaviorRule`](@ref), a
-[`BehaviorRuleset`](@ref), or [`Rules`](@ref) reads, each once, in order of
-first appearance.
-"""
-rawSignalNames(x) = _rawSignalNames!(String[], x)
-
-_rawSignalNames!(names, s::RawSignal) = (s.name in names || push!(names, s.name); names)
-_rawSignalNames!(names, s::AbstractSignal) = (foreach(input -> _rawSignalNames!(names, input), _inputs(s)); names)
-_rawSignalNames!(names, rule::BehaviorRule) = _rawSignalNames!(names, rule.mediator)
-_rawSignalNames!(names, ruleset::BehaviorRuleset) = (foreach(rule -> _rawSignalNames!(names, rule), ruleset.rules); names)
-_rawSignalNames!(names, rules::Rules) = (foreach(ruleset -> _rawSignalNames!(names, ruleset), rules.rulesets); names)
+@inline evaluateRule(rule::BehaviorRule, context; base::Union{Nothing,Real}=nothing) = evaluateRule(rule, context, base)
+@inline evaluateRule(rule::BehaviorRule, context, base::Union{Nothing,Real}) = _mediate(rule.mediator, context, _fallbackBase(rule, base))

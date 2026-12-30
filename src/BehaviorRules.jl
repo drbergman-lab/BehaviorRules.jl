@@ -13,9 +13,16 @@ include("validate.jl")
 include("formulas.jl")
 include("tree.jl")
 include("evaluate.jl")
-include("bound.jl")
+#=
+Every shape of rule is its own type. Evaluation is compiled for each one, which
+is what makes it fast. The code from here on reads, checks, rewrites, and
+writes rules of any shape and gains nothing from that, so it is compiled once.
+=#
+@nospecialize
+include("bind.jl")
 include("dead_cells.jl")
 include("profiles.jl")
 include("xml.jl")
+@specialize
 
 end

@@ -71,7 +71,7 @@ function deadCellRule(rule::BehaviorRule, policy::Union{Symbol,AbstractString})
 end
 
 # The signal as a dead cell sees it, or nothing if it does not apply.
-_dead(s::RawSignal, ::Bool) = s.applies_to_dead ? s : nothing
+_dead(s::RawSignal, ::Bool) = s.applies_to_dead ? s : nothing #! keeps its reader, if it has one
 _dead(s::ConstantSignal, ::Bool) = s
 
 function _dead(s::Union{Reference,PartialHill,Hill,Linear,Heaviside}, zero_response::Bool)
@@ -97,13 +97,13 @@ function _dead(s::Aggregator, zero_response::Bool)
         end
     end
     isempty(inputs) && !zero_response && return nothing
-    return Aggregator(s.kind, inputs)
+    return Aggregator(s.kind, inputs, s.custom)
 end
 
 function _dead(s::Mediator, zero_response::Bool)
     decreasing = _dead(s.decreasing.aggregator, zero_response)
     increasing = _dead(s.increasing.aggregator, zero_response)
     isnothing(decreasing) && isnothing(increasing) && return nothing
-    branch(aggregator, old) = Branch(something(aggregator, Aggregator(old.aggregator.kind, AbstractSignal[])), old.max_response)
-    return Mediator(s.kind, branch(decreasing, s.decreasing), branch(increasing, s.increasing), s.base_value)
+    branch(aggregator, old) = Branch(something(aggregator, Aggregator(old.aggregator.kind, (), old.aggregator.custom)), old.max_response)
+    return Mediator(s.kind, branch(decreasing, s.decreasing), branch(increasing, s.increasing), s.base_value, s.custom)
 end

@@ -130,7 +130,9 @@ function _checkAggregator!(issues, aggregator::Aggregator, profile::RuleProfile,
     #! the aggregator of a side with no signals is never used
     isempty(aggregator.inputs) || String(aggregator.kind) in profile.aggregators ||
         push!(issues, _unsupported(profile, location, "the aggregator '$(aggregator.kind)'"))
-    foreach(input -> _checkSignal!(issues, input, profile, location), aggregator.inputs)
+    for input in aggregator.inputs
+        _checkSignal!(issues, input, profile, location)
+    end
     return issues
 end
 
