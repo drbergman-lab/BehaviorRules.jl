@@ -8,15 +8,23 @@ using BehaviorRules, Test
 
     issues = validateElements("Step", ["threshhold", "threshhold", "applies_to_dead"]; location="here")
     @test length(issues) == 2
-    @test all(i -> i.severity == :error && i.where == "here", issues)
+    @test all(i -> i.where == "here", issues)
+    @test [(i.severity, i.kind) for i in issues] == [(:warning, :unrecognized), (:error, :missing)]
+    @test validateElements("Step", ["threshhold"]; unrecognized=:error)[1].severity == :error
     @test occursin("<threshhold>", issues[1].message)
     @test occursin("missing required <threshold>", issues[2].message)
 
     issue = only(validateElements("identity", ["type", "applies_to_dead"]))
-    @test issue.severity == :warning
+    @test (issue.severity, issue.kind) == (:warning, :no_effect)
     for kind in ("behavior", "mediator")
-        @test occursin("at least one", only(messages(validateElements(kind, ["base_value"]))))
+        issue = only(validateElements(kind, ["base_value"]))
+        @test (issue.severity, issue.kind) == (:warning, :no_signals)
+        @test only(validateElements(kind, ["base_value"]; no_signals=:error)).severity == :error
     end
+    for type in ("partial_hill", "hill", "linear", "heaviside", "identity")
+        @test "applies_to_dead" in elementNames(type).optional
+    end
+    @test_throws ArgumentError validateElements("hill", String[]; unrecognized=:fatal)
     @test_throws ArgumentError validateElements("bogus", String[])
 end
 
@@ -37,6 +45,9 @@ end
 
     @test isok(validateLinearParameters(1, 2))
     for (lo, hi) in ((2, 2), (3, 2), (NaN, 2), (1, Inf))
+        @test iserror(validateLinearParameters(lo, hi))
+    end
+    for (lo, hi) in ((0.0, 5e-324), (-1e308, 1e308))   # inverse range is Inf, or the range overflows
         @test iserror(validateLinearParameters(lo, hi))
     end
     @test isok(validateHeavisideParameters(-3))
@@ -64,6 +75,7 @@ end
 
 @testset "throwOnError" begin
     warning = ValidationIssue(:warning, "", "benign")
+    @test warning.kind == :invalid
     @test isnothing(throwOnError(ValidationIssue[]))
     @test isnothing(throwOnError([warning]))
     issues = [warning; validateHillParameters(-1, -2; location="signal 'x'")]
