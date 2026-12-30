@@ -71,8 +71,10 @@ it once and pass it to [`linearResponse`](@ref).
 
 Return the `linear` transformer for `signal_min < signal_max`: it goes from
 `0` at `signal_min` to `1` at `signal_max` (from `1` to `0` if decreasing) and
-is constant outside that range. The response is exactly `0` and `1` at the
-ends of the range.
+is constant outside that range. The response is exactly `0` at the near end.
+At the far end it is `1` or, for some ranges, one unit in the last place below
+`1`, because the formula multiplies by the inverse of the range instead of
+dividing by the range.
 
 `direction` is `Val(:increasing)` or `Val(:decreasing)`, which selects the
 formula at compile time. `inverse_range` is
@@ -97,14 +99,9 @@ julia> linearResponse(Val(:decreasing), 12.5, 10.0, 20.0, inverseRange(10.0, 20.
 @inline linearResponse(::Decreasing, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real) =
     _linearResponse(false, signal, signal_min, signal_max, inverse_range)
 
-# the comparison makes the response exactly 1 at the far end, where the product can be one ulp below it
-@inline function _linearResponse(increasing::Bool, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real)
-    if increasing
-        return signal >= signal_max ? 1.0 : clamp((signal - signal_min) * inverse_range, 0.0, 1.0)
-    else
-        return signal <= signal_min ? 1.0 : clamp((signal_max - signal) * inverse_range, 0.0, 1.0)
-    end
-end
+# no branch on the signal: clamp compiles to selects, so a loop over signals stays fast
+@inline _linearResponse(increasing::Bool, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real) =
+    clamp((increasing ? signal - signal_min : signal_max - signal) * inverse_range, 0.0, 1.0)
 
 """
     heavisideResponse(signal::Real, threshold::Real; increasing::Bool=true)

@@ -47,7 +47,7 @@ end
 @testset "linear response with a stored inverse range" begin
     @test inverseRange(10.0, 20.0) == 0.1
     @test inverseRange(1, 3) === 0.5
-    # every method gives the same bits, and the ends of the range are exact
+    # every method gives the same bits; the far end is 1 to within one ulp
     for (lo, hi) in ((10.0, 20.0), (0.0, 3.0), (-7.3, 0.1), (1e-3, 1e5), (0.1, 0.7), (1, 4))
         inverse_range = inverseRange(lo, hi)
         for (direction, increasing) in ((Val(:increasing), true), (Val(:decreasing), false))
@@ -56,7 +56,7 @@ end
                 @test r === linearResponse(direction, s, lo, hi) === linearResponse(s, lo, hi; increasing=increasing)
                 @test 0 <= r <= 1
             end
-            @test linearResponse(direction, increasing ? hi : lo, lo, hi, inverse_range) === 1.0
+            @test prevfloat(1.0) <= linearResponse(direction, increasing ? hi : lo, lo, hi, inverse_range) <= 1.0
             @test linearResponse(direction, increasing ? lo : hi, lo, hi, inverse_range) === 0.0
         end
     end
