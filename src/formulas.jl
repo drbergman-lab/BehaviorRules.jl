@@ -203,6 +203,7 @@ function _tupleMedian(xs::NTuple{N,T}) where {N,T<:Real}
 end
 
 function _kthSmallest(xs::NTuple{N,T}, k::Int) where {N,T<:Real}
+    kth = first(xs)
     for x in xs
         below = 0
         equal = 0
@@ -210,9 +211,12 @@ function _kthSmallest(xs::NTuple{N,T}, k::Int) where {N,T<:Real}
             below += y < x
             equal += y == x
         end
-        below < k <= below + equal && return x
+        if below < k <= below + equal
+            kth = x
+            break
+        end
     end
-    return first(xs) #! not reached: some value has rank k
+    return kth
 end
 
 

@@ -130,9 +130,13 @@ function halfMax(s::Union{PartialHill,Hill})
     reference = s.input
     reference isa Reference || return s.half_max
     half_max = reference.increasing ? reference.value + s.half_max : reference.value - s.half_max
+    #! 17 significant digits give `half_max` itself, so the search ends at the latest there
     for digits in 1:17
         candidate = round(half_max; sigdigits=digits)
-        referenceDifference(candidate, reference.value; increasing=reference.increasing) == s.half_max && return candidate
+        if referenceDifference(candidate, reference.value; increasing=reference.increasing) == s.half_max
+            half_max = candidate
+            break
+        end
     end
     return half_max
 end
