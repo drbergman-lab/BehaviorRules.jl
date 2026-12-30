@@ -2,7 +2,7 @@ using BehaviorRules, Test
 
 @testset "tree constructors" begin
     @test Hill("oxygen", 10, 2).input == RawSignal("oxygen", false)
-    @test Linear("x", 0, 1; increasing=false).increasing == false
+    @test isIncreasing(Linear("x", 0, 1; increasing=false)) == false
     @test Linear("x", 2, 6).inverse_range === inverseRange(2, 6) === 0.25
     #! the half-max is kept as given; what the formula uses is its distance from the reference
     @test Hill("x", 3, 2).half_max === Hill("x", 3, 2).half_max_distance === 3.0
@@ -13,7 +13,7 @@ using BehaviorRules, Test
     #! it must lie on the side of the reference that the direction names
     @test_throws ArgumentError Hill(Reference("x", 5), 3, 2)
     @test_throws ArgumentError Hill(Reference("x", 5; increasing=false), 7, 2)
-    @test Reference("x", 2).increasing
+    @test isIncreasing(Reference("x", 2)) && !isIncreasing(Heaviside("x", 2; increasing=false))
     @test_throws ArgumentError RawSignal(" ")
     @test_throws ArgumentError ConstantSignal(NaN)
     @test_throws ArgumentError Hill("x", -1, 2)
@@ -23,11 +23,11 @@ using BehaviorRules, Test
     @test_throws ArgumentError Reference("x", NaN)
 
     #! closed sets are stored as canonical Symbols, whatever the spelling
-    @test Aggregator(["x"]; kind="Geometric Mean").kind === :geometric_mean
-    @test Aggregator().kind === :multivariate_hill
-    @test Mediator(; kind="increasing dominant").kind === :increasing_dominant
-    @test Mediator().kind === :decreasing_dominant
-    @test BehaviorRule("b", Mediator(); type="Accumulator").type === :accumulator
+    @test kind(Aggregator(["x"]; kind="Geometric Mean")) === :geometric_mean
+    @test kind(Aggregator()) === :multivariate_hill
+    @test kind(Mediator(; kind="increasing dominant")) === :increasing_dominant
+    @test kind(Mediator()) === :decreasing_dominant
+    @test ruleType(BehaviorRule("b", Mediator(); type="Accumulator")) === :accumulator
     @test Rules().dead_cells === :drop
     @test Rules(BehaviorRuleset[]; dead_cells="Zero Response").dead_cells === :zero_response
     @test_throws ArgumentError Aggregator(["x"]; kind=:bogus)

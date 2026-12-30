@@ -91,10 +91,10 @@ end
 function validateRules(rule::BehaviorRule; profile::RuleProfile=FULL_PROFILE, location::AbstractString="")
     issues = ValidationIssue[]
     profile.behavior_name(rule.behavior)::Bool || push!(issues, _unsupported(profile, location, "the behavior '$(rule.behavior)'"))
-    String(rule.type) in profile.behavior_types || push!(issues, _unsupported(profile, location, "the behavior type '$(rule.type)'"))
+    String(ruleType(rule)) in profile.behavior_types || push!(issues, _unsupported(profile, location, "the behavior type '$(ruleType(rule))'"))
     mediator = rule.mediator
     _hasInputs(mediator) || push!(issues, ValidationIssue(:warning, location, "no signals, so the behavior holds its base value", :no_signals))
-    rule.type === :setter || _rateWarnings!(issues, rule, location)
+    ruleType(rule) === :setter || _rateWarnings!(issues, rule, location)
     _checkMediator!(issues, mediator, profile, location)
     return issues
 end
@@ -103,7 +103,7 @@ _unsupported(profile::RuleProfile, location::AbstractString, what::AbstractStrin
     ValidationIssue(:error, location, "$what is not supported by the $(profile.name) profile", :unsupported)
 
 function _rateWarnings!(issues, rule::BehaviorRule, location)
-    warn(message) = push!(issues, ValidationIssue(:warning, location, "$(rule.type) $message", :unusual))
+    warn(message) = push!(issues, ValidationIssue(:warning, location, "$(ruleType(rule)) $message", :unusual))
     mediator = rule.mediator
     isnothing(rule.behavior_saturation) && warn("has no behavior_saturation, so nothing bounds the behavior")
     if isnothing(mediator.base_value)
@@ -119,7 +119,7 @@ function _rateWarnings!(issues, rule::BehaviorRule, location)
 end
 
 function _checkMediator!(issues, mediator::Mediator, profile::RuleProfile, location)
-    String(mediator.kind) in profile.mediators || push!(issues, _unsupported(profile, location, "the mediator '$(mediator.kind)'"))
+    String(kind(mediator)) in profile.mediators || push!(issues, _unsupported(profile, location, "the mediator '$(kind(mediator))'"))
     for branch in (mediator.decreasing, mediator.increasing)
         _checkAggregator!(issues, branch.aggregator, profile, location)
     end
@@ -128,8 +128,8 @@ end
 
 function _checkAggregator!(issues, aggregator::Aggregator, profile::RuleProfile, location)
     #! the aggregator of a side with no signals is never used
-    isempty(aggregator.inputs) || String(aggregator.kind) in profile.aggregators ||
-        push!(issues, _unsupported(profile, location, "the aggregator '$(aggregator.kind)'"))
+    isempty(aggregator.inputs) || String(kind(aggregator)) in profile.aggregators ||
+        push!(issues, _unsupported(profile, location, "the aggregator '$(kind(aggregator))'"))
     for input in aggregator.inputs
         _checkSignal!(issues, input, profile, location)
     end

@@ -67,7 +67,7 @@ function deadCellRule(rule::BehaviorRule, policy::Union{Symbol,AbstractString})
     zero_response = _kind(canonicalDeadCellPolicy, deadCellPolicies(), policy, "dead-cell policy") === :zero_response
     mediator = _dead(rule.mediator, zero_response)
     isnothing(mediator) && return nothing
-    return BehaviorRule(rule.behavior, rule.type, mediator, rule.behavior_base, rule.behavior_saturation)
+    return BehaviorRule(rule.behavior, ruleType(rule), mediator, rule.behavior_base, rule.behavior_saturation)
 end
 
 # The signal as a dead cell sees it, or nothing if it does not apply.
@@ -80,11 +80,11 @@ function _dead(s::Union{Reference,PartialHill,Hill,Linear,Heaviside}, zero_respo
     return input === s.input ? s : _withInput(s, input)
 end
 
-_withInput(s::Reference, input) = Reference(input, s.value, s.increasing)
+_withInput(s::Reference, input) = Reference(input, s.value, isIncreasing(s))
 _withInput(s::PartialHill, input) = PartialHill(input, s.half_max, s.hill_power)
 _withInput(s::Hill, input) = Hill(input, s.half_max, s.hill_power)
-_withInput(s::Linear, input) = Linear(input, s.signal_min, s.signal_max, s.increasing)
-_withInput(s::Heaviside, input) = Heaviside(input, s.threshold, s.increasing)
+_withInput(s::Linear, input) = Linear(input, s.signal_min, s.signal_max, isIncreasing(s))
+_withInput(s::Heaviside, input) = Heaviside(input, s.threshold, isIncreasing(s))
 
 function _dead(s::Aggregator, zero_response::Bool)
     inputs = AbstractSignal[]
@@ -97,13 +97,13 @@ function _dead(s::Aggregator, zero_response::Bool)
         end
     end
     isempty(inputs) && !zero_response && return nothing
-    return Aggregator(s.kind, inputs, s.custom)
+    return Aggregator(kind(s), inputs, s.custom)
 end
 
 function _dead(s::Mediator, zero_response::Bool)
     decreasing = _dead(s.decreasing.aggregator, zero_response)
     increasing = _dead(s.increasing.aggregator, zero_response)
     isnothing(decreasing) && isnothing(increasing) && return nothing
-    branch(aggregator, old) = Branch(something(aggregator, Aggregator(old.aggregator.kind, (), old.aggregator.custom)), old.max_response)
-    return Mediator(s.kind, branch(decreasing, s.decreasing), branch(increasing, s.increasing), s.base_value, s.custom)
+    branch(aggregator, old) = Branch(something(aggregator, Aggregator(kind(old.aggregator), (), old.aggregator.custom)), old.max_response)
+    return Mediator(kind(s), branch(decreasing, s.decreasing), branch(increasing, s.increasing), s.base_value, s.custom)
 end

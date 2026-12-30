@@ -43,7 +43,8 @@ decides which formula runs, in place of a field:
 `Linear("oxygen", 5, 38; increasing=false)` is a `Linear{:decreasing,...}`.
 Because the inputs are parameters too, a whole rule is one concrete type, and
 evaluate.jl compiles to straight-line code for it with no decisions left to
-make for each cell. `signal.increasing` and `aggregator.kind` still work: see
+make for each cell. To read a parameter back, use `isIncreasing(signal)`,
+`kind(aggregator)`, `kind(mediator)`, and `ruleType(rule)`; they are in
 tree_support.jl, which also holds the small helpers the constructors call.
 =#
 

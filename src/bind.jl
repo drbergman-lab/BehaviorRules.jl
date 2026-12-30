@@ -13,30 +13,30 @@ function _bind(b::_Binder, s::RawSignal)
     return RawSignal(s.name, s.applies_to_dead, reader)
 end
 _bind(::_Binder, s::ConstantSignal) = s
-_bind(b::_Binder, s::Reference) = Reference(_bind(b, s.input), s.value, s.increasing)
+_bind(b::_Binder, s::Reference) = Reference(_bind(b, s.input), s.value, isIncreasing(s))
 _bind(b::_Binder, s::PartialHill) = PartialHill(_bind(b, s.input), s.half_max, s.hill_power)
 _bind(b::_Binder, s::Hill) = Hill(_bind(b, s.input), s.half_max, s.hill_power)
-_bind(b::_Binder, s::Linear) = Linear(_bind(b, s.input), s.signal_min, s.signal_max, s.increasing)
-_bind(b::_Binder, s::Heaviside) = Heaviside(_bind(b, s.input), s.threshold, s.increasing)
+_bind(b::_Binder, s::Linear) = Linear(_bind(b, s.input), s.signal_min, s.signal_max, isIncreasing(s))
+_bind(b::_Binder, s::Heaviside) = Heaviside(_bind(b, s.input), s.threshold, isIncreasing(s))
 function _bind(b::_Binder, s::Aggregator)
-    custom = s.kind === :custom ? something(b.custom_aggregator, Some(s.custom)) : nothing
-    s.kind === :custom && isnothing(custom) &&
+    custom = kind(s) === :custom ? something(b.custom_aggregator, Some(s.custom)) : nothing
+    kind(s) === :custom && isnothing(custom) &&
         throw(UnsupportedRuleError("custom aggregator: pass its function to bindRule as `custom_aggregator`"))
     inputs = AbstractSignal[]
     for input in s.inputs
         push!(inputs, _bind(b, input))
     end
-    return Aggregator(s.kind, inputs, custom)
+    return Aggregator(kind(s), inputs, custom)
 end
 _bind(b::_Binder, m::Mediator) = _bind(b, m, true)
 function _bind(b::_Binder, m::Mediator, is_input::Bool)
     is_input && isnothing(m.base_value) &&
         throw(ArgumentError("A mediator used as an input has no behavior to take a base value from, so it must have a base_value."))
-    custom = m.kind === :custom ? something(b.custom_mediator, Some(m.custom)) : nothing
-    m.kind === :custom && isnothing(custom) &&
+    custom = kind(m) === :custom ? something(b.custom_mediator, Some(m.custom)) : nothing
+    kind(m) === :custom && isnothing(custom) &&
         throw(UnsupportedRuleError("custom mediator: pass its function to bindRule as `custom_mediator`"))
     branch(old::Branch) = Branch(_bind(b, old.aggregator), old.max_response)
-    return Mediator(m.kind, branch(m.decreasing), branch(m.increasing), m.base_value, custom)
+    return Mediator(kind(m), branch(m.decreasing), branch(m.increasing), m.base_value, custom)
 end
 
 """
@@ -75,7 +75,7 @@ julia> evaluateRule(bound, (oxygen=10.0, pressure=0.2); base=1.0)
 """
 function bindRule(rule::BehaviorRule, accessor; custom_aggregator=nothing, custom_mediator=nothing)
     mediator = _bind(_Binder(accessor, custom_aggregator, custom_mediator), rule.mediator, false)
-    return BehaviorRule(rule.behavior, rule.type, mediator, rule.behavior_base, rule.behavior_saturation)
+    return BehaviorRule(rule.behavior, ruleType(rule), mediator, rule.behavior_base, rule.behavior_saturation)
 end
 bindRule(::Nothing, accessor; kwargs...) = nothing
 

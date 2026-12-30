@@ -1,6 +1,8 @@
+export isIncreasing, kind, ruleType
+
 #=
 Support for the types of signals.jl and rules.jl: the helpers their
-constructors call, reading a type parameter as if it were a field, comparing
+constructors call, the functions that read a type parameter, comparing
 two trees, and the two questions the rest of the package asks of any signal
 (what is it written as, and what are its inputs).
 =#
@@ -23,8 +25,8 @@ signal nor writing it to a file has to convert between the two.
 =#
 function _hillHalfMax(input::AbstractSignal, half_max::Real, hill_power::Real)
     input isa Reference || (throwOnError(validateHillParameters(half_max, hill_power)); return float(half_max))
-    throwOnError(validateHillParameters(half_max, hill_power; reference=input.value, increasing=input.increasing))
-    return referenceDifference(half_max, input.value; increasing=input.increasing)
+    throwOnError(validateHillParameters(half_max, hill_power; reference=input.value, increasing=isIncreasing(input)))
+    return referenceDifference(half_max, input.value; increasing=isIncreasing(input))
 end
 
 # The canonical name of a closed set as a Symbol, or an ArgumentError naming the choices.
@@ -47,23 +49,33 @@ end
 _checkCustom(kind::Symbol, custom, what::AbstractString) =
     isnothing(custom) || kind === :custom || throw(ArgumentError("Only a custom $what takes a function, and this one is '$kind'."))
 
-# ── Type parameters read as fields ───────────────────────────────────────────
+# ── Reading the type parameters ──────────────────────────────────────────────
 
-#=
-`signal.increasing`, `aggregator.kind`, `mediator.kind`, and `rule.type` are
-type parameters, not fields. These methods make the dot syntax return them
-anyway, so code that uses a rule does not need to know. In every case it is
-the first parameter of the type.
-=#
-const _Directed{D} = Union{Reference{D},Linear{D},Heaviside{D}}
-const _Kinded{K} = Union{Aggregator{K},Mediator{K}}
-_firstParameter(x) = typeof(x).parameters[1]
-@inline Base.getproperty(s::_Directed, name::Symbol) = name === :increasing ? _firstParameter(s) === :increasing : getfield(s, name)
-@inline Base.getproperty(s::_Kinded, name::Symbol) = name === :kind ? _firstParameter(s)::Symbol : getfield(s, name)
-@inline Base.getproperty(rule::BehaviorRule, name::Symbol) = name === :type ? _firstParameter(rule)::Symbol : getfield(rule, name)
-Base.propertynames(s::_Directed) = (fieldnames(typeof(s))..., :increasing)
-Base.propertynames(s::_Kinded) = (:kind, fieldnames(typeof(s))...)
-Base.propertynames(rule::BehaviorRule) = (:type, fieldnames(typeof(rule))...)
+"""
+    isIncreasing(signal::Union{Reference,Linear,Heaviside}) -> Bool
+
+Whether `signal` was made with `increasing=true`. The direction is a type
+parameter, not a field.
+"""
+isIncreasing(::Union{Reference{:increasing},Linear{:increasing},Heaviside{:increasing}}) = true
+isIncreasing(::Union{Reference{:decreasing},Linear{:decreasing},Heaviside{:decreasing}}) = false
+
+"""
+    kind(x::Union{Aggregator,Mediator}) -> Symbol
+
+The name of the formula of an aggregator or mediator, such as `:sum` or
+`:neutral`. The kind is a type parameter, not a field.
+"""
+kind(::Aggregator{K}) where {K} = K
+kind(::Mediator{K}) where {K} = K
+
+"""
+    ruleType(rule::BehaviorRule) -> Symbol
+
+The type of `rule`: `:setter`, `:accumulator`, or `:attenuator`. It is a type
+parameter, not a field.
+"""
+ruleType(::BehaviorRule{T}) where {T} = T
 
 # ── Comparing trees ──────────────────────────────────────────────────────────
 

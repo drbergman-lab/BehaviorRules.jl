@@ -358,7 +358,7 @@ function writeRules(path::AbstractString, rules::Rules; force::Bool=false)
             for rule in ruleset.rules
                 e = new_child(ruleset_e, "behavior")
                 set_attribute(e, "name", rule.behavior)
-                _child!(e, "type", rule.type)
+                _child!(e, "type", ruleType(rule))
                 _child!(e, "behavior_base", rule.behavior_base)
                 _child!(e, "behavior_saturation", rule.behavior_saturation)
                 _writeMediator!(e, rule.mediator)
@@ -378,12 +378,12 @@ _child!(e::XMLElement, tag::AbstractString, value) = add_text(new_child(e, tag),
 _directionName(increasing::Bool) = increasing ? "increasing" : "decreasing"
 
 function _writeMediator!(e::XMLElement, m::Mediator)
-    _child!(e, "mediator", m.kind)
+    _child!(e, "mediator", kind(m))
     _child!(e, "base_value", m.base_value)
     for (tag, branch) in (("decreasing_signals", m.decreasing), ("increasing_signals", m.increasing))
         isempty(branch.aggregator.inputs) && isnothing(branch.max_response) && continue
         branch_e = new_child(e, tag)
-        _child!(branch_e, "aggregator", branch.aggregator.kind)
+        _child!(branch_e, "aggregator", kind(branch.aggregator))
         _child!(branch_e, "max_response", branch.max_response)
         _writeInputs!(branch_e, branch.aggregator.inputs)
     end
@@ -436,7 +436,7 @@ _start!(e::XMLElement, input::AbstractSignal, type::AbstractString) =
 
 function _writeReference!(e::XMLElement, reference::Reference)
     reference_e = new_child(e, "reference")
-    _child!(reference_e, "type", _directionName(reference.increasing))
+    _child!(reference_e, "type", _directionName(isIncreasing(reference)))
     _child!(reference_e, "value", reference.value)
     return
 end
@@ -464,7 +464,7 @@ end
 
 function _fill!(e::XMLElement, s::Linear)
     _start!(e, s.input, "linear")
-    _child!(e, "type", _directionName(s.increasing))
+    _child!(e, "type", _directionName(isIncreasing(s)))
     _child!(e, "signal_min", s.signal_min)
     _child!(e, "signal_max", s.signal_max)
     _writeInput!(e, s.input)
@@ -472,7 +472,7 @@ end
 
 function _fill!(e::XMLElement, s::Heaviside)
     _start!(e, s.input, "heaviside")
-    _child!(e, "type", _directionName(s.increasing))
+    _child!(e, "type", _directionName(isIncreasing(s)))
     _child!(e, "threshold", s.threshold)
     _writeInput!(e, s.input)
 end
@@ -484,7 +484,7 @@ end
 
 function _fill!(e::XMLElement, s::Aggregator)
     set_attribute(e, "type", "aggregator")
-    _child!(e, "aggregator", s.kind)
+    _child!(e, "aggregator", kind(s))
     _writeInputs!(e, s.inputs)
 end
 

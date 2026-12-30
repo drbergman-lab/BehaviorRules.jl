@@ -59,7 +59,7 @@ end
     @test inputs(dropped, :decreasing) == [dead("d")]
     @test isempty(inputs(dropped, :increasing))
     @test dropped.mediator.increasing.max_response == 2.0
-    @test dropped.mediator.decreasing.aggregator.kind === :sum
+    @test kind(dropped.mediator.decreasing.aggregator) === :sum
 
     zeroed = deadCellRule(rule, "zero_response")
     @test inputs(zeroed, :decreasing) == [ConstantSignal(0), dead("d")]

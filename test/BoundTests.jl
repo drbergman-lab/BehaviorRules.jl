@@ -27,7 +27,7 @@ allocations(bound, cell, base) = (evaluateBound(bound, cell, base); @allocated e
 function checkBound(rule; base=1.0)
     bound = bindRule(rule, cellAccessor)
     #! binding changes only the readers: same rule, same shape
-    @test bound isa BehaviorRule{rule.type}
+    @test bound isa BehaviorRule{ruleType(rule)}
     @test isconcretetype(typeof(rule)) && isconcretetype(typeof(bound))
     @test rawSignalNames(bound) == rawSignalNames(rule)
     @test evaluateBound(bound, _CELL, base) ≈ evaluateRule(rule, _CELL_VALUES; base=base)
@@ -58,7 +58,7 @@ end
     @test typeof(up) != typeof(down)
     @test isconcretetype(typeof(up))
     linear = only(up.mediator.increasing.aggregator.inputs)
-    @test linear isa Linear{:increasing} && linear.increasing
+    @test linear isa Linear{:increasing} && isIncreasing(linear)
     @test linear.inverse_range == inverseRange(0, 10)
     @test only(down.mediator.increasing.aggregator.inputs) isa Linear{:decreasing}
     @test up.mediator isa Mediator{:decreasing_dominant}
@@ -67,7 +67,6 @@ end
     @test Linear("oxygen", 0, 10; increasing=false) isa Linear{:decreasing,RawSignal{Nothing}}
     @test Heaviside("x", 1) isa Heaviside{:increasing} && Reference("x", 1; increasing=false) isa Reference{:decreasing}
     @test BehaviorRule("b", Mediator(; kind="neutral"); type="accumulator") isa BehaviorRule{:accumulator,<:Mediator{:neutral}}
-    @test :increasing in propertynames(linear) && :kind in propertynames(up.mediator) && :type in propertynames(up)
 end
 
 @testset "bound rules — base and limits" begin
