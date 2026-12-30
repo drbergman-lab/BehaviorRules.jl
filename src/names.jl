@@ -1,7 +1,8 @@
 export canonicalSignalType, canonicalAggregator, canonicalMediator
 export canonicalBehaviorType, canonicalDirection, canonicalResponse
 export signalTypeNames, elementNames
-export signalTypes, aggregators, mediators, behaviorTypes
+export signalTypes, elementarySignalTypes, compositeSignalTypes
+export aggregators, mediators, behaviorTypes, directions
 
 #=
 Canonical names emitted by this package. Inputs are matched against these
@@ -171,6 +172,22 @@ Return the canonical signal types: the elementary types, then the composite ones
 signalTypes() = (_ELEMENTARY_TYPES..., _COMPOSITE_TYPES...)
 
 """
+    elementarySignalTypes() -> Tuple{Vararg{String}}
+
+Return the canonical signal types that transform one raw signal, such as
+`"hill"` and `"linear"`. The default is the first.
+"""
+elementarySignalTypes() = _ELEMENTARY_TYPES
+
+"""
+    compositeSignalTypes() -> Tuple{Vararg{String}}
+
+Return the canonical signal types that combine other signals: `"mediator"`
+and `"aggregator"`.
+"""
+compositeSignalTypes() = _COMPOSITE_TYPES
+
+"""
     aggregators() -> Tuple{Vararg{String}}
 
 Return the canonical aggregator names. The default is the first.
@@ -190,3 +207,10 @@ mediators() = _MEDIATORS
 Return the canonical behavior types. The default is the first.
 """
 behaviorTypes() = _BEHAVIOR_TYPES
+
+"""
+    directions() -> Tuple{Vararg{String}}
+
+Return the canonical directions of a signal or reference. The default is the first.
+"""
+directions() = _DIRECTIONS

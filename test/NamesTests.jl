@@ -46,6 +46,11 @@ end
     @test all(name -> canonicalAggregator(name) == name, aggregators())
     @test all(name -> canonicalMediator(name) == name, mediators())
     @test all(name -> canonicalBehaviorType(name) == name, behaviorTypes())
+    @test all(name -> canonicalDirection(name) == name, directions())
+    @test signalTypes() == (elementarySignalTypes()..., compositeSignalTypes()...)
+    @test compositeSignalTypes() == ("mediator", "aggregator")
+    @test first(elementarySignalTypes()) == "partial_hill"
+    @test first(directions()) == "increasing"
     @test first(aggregators()) == "multivariate_hill"
     @test first(mediators()) == "decreasing_dominant"
     @test first(behaviorTypes()) == "setter"
