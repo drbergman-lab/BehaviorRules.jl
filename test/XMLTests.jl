@@ -26,14 +26,14 @@ _signal(text) = only(only(only(_read(_signalXML(text)).rulesets).rules).mediator
         base_value=1.0))
     rate = BehaviorRule("speed", Mediator(; base_value=-0.1, increasing=Branch([Hill("oxygen", 1, 1)], 0.2)); type=:accumulator, behavior_base=0, behavior_saturation=5)
     rules = Rules([BehaviorRuleset("tumor", [rule, rate]), BehaviorRuleset("stroma", [BehaviorRule("b", Mediator(; increasing=Branch(["x"])))]),
-                   BehaviorRuleset("none", BehaviorRule[])]; dead_cells=:zero_response)
+                   BehaviorRuleset("none", BehaviorRule[])])
     mktempdir() do dir
         path = joinpath(dir, "rules.xml")
         @test writeRules(path, rules) == path
         @test readRules(path) == rules
         @test isempty(validateRulesFile(path))
         text = read(path, String)
-        @test occursin("""<behavior_rulesets version="1.0" dead_cells="zero_response">""", text)
+        @test occursin("""<behavior_rulesets version="1.0">""", text)
         #! the half-max of a signal with a reference is written as a value of the signal
         @test occursin("<half_max>0.3</half_max>", text)
         @test occursin("""<signal name="time" type="heaviside" id="2">""", text)
@@ -53,9 +53,6 @@ end
 @testset "defaults and spellings when reading" begin
     rule = only(only(_read(_behaviorXML("""<increasing_signals><signal name="x"><half_max>2</half_max><hill_power>3</hill_power></signal></increasing_signals>""")).rulesets).rules)
     @test rule == BehaviorRule("b", Mediator(; increasing=Branch([PartialHill("x", 2, 3)])))
-    @test _read(_rulesXML("")).dead_cells === :drop
-    @test _read(_rulesXML(""); default_dead_cells=:zero_response).dead_cells === :zero_response
-    @test _read(_rulesXML(""; attributes=""" dead_cells="Zero Response" version="1.0" """)).dead_cells === :zero_response
 
     @test _signal("""<signal name="x" type="Step"><threshold>1</threshold><type>Decreasing</type><applies_to_dead>true</applies_to_dead></signal>""") ==
           Heaviside(RawSignal("x", true), 1; increasing=false)
@@ -131,7 +128,9 @@ end
     @test kinds(_report("<rules/>")) == [(:error, :invalid)]
     @test kinds(_report("<behavior_rulesets><behavior_ruleset/></behavior_rulesets>")) == [(:error, :missing)]
     @test kinds(_report(_rulesXML("<behavior/>"))) == [(:error, :missing)]
-    @test kinds(_report(_rulesXML(""; attributes=""" dead_cells="bogus" """))) == [(:error, :invalid)]
+    @test kinds(_report(_rulesXML(""; attributes=""" bogus="1" """))) == [(:warning, :unrecognized)]
+    @test kinds(_report(_rulesXML(""; attributes=""" bogus="1" """); unrecognized=:error)) == [(:error, :unrecognized)]
+    @test isempty(_report(_rulesXML(""; attributes=""" version="1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="behavior_rules-1.0.xsd" """)))
     @test kinds(_report(_rulesXML(""; attributes=""" version="2.0" """))) == [(:error, :invalid)]
     @test kinds(_report(_rulesXML(""; attributes=""" version="one" """))) == [(:error, :invalid)]
     @test kinds(_report(_rulesXML(""; attributes=""" version="1.3" """))) == [(:warning, :invalid)]
@@ -142,6 +141,5 @@ end
     #! the profile is checked on what could be read
     constant = _signalXML("""<signal type="constant"><value>1</value></signal>""")
     @test isempty(_report(constant))
-    @test kinds(_report(constant; profile=PHYSICELL_PROFILE)) == [(:error, :unsupported), (:error, :unsupported)]
-    @test kinds(_report(constant; profile=PHYSICELL_PROFILE, default_dead_cells=:zero_response)) == [(:error, :unsupported)]
+    @test kinds(_report(constant; profile=PHYSICELL_PROFILE)) == [(:error, :unsupported)]
 end

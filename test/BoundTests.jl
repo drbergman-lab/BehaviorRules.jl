@@ -143,15 +143,12 @@ end
 @testset "bound rules — dead cells" begin
     rule = BehaviorRule("b", Mediator(; decreasing=Branch([Hill("pressure", 0.5, 2)], 0.0),
                                        increasing=Branch([Hill(RawSignal("oxygen", true), 5, 2), Hill("damage", 0.1, 2)], 3.0), base_value=1.0))
-    for policy in (:drop, :zero_response)
-        dead = deadCellRule(rule, policy)
-        bound = checkBound(dead)
-        @test rawSignalNames(bound) == ["oxygen"]
-        #! a rule that is already bound keeps its readers
-        @test evaluateRule(deadCellRule(bindRule(rule, cellAccessor), policy), _CELL) == evaluateRule(bound, _CELL)
-    end
+    bound = checkBound(deadCellRule(rule))
+    @test rawSignalNames(bound) == ["oxygen"]
+    #! a rule that is already bound keeps its readers
+    @test evaluateRule(deadCellRule(bindRule(rule, cellAccessor)), _CELL) == evaluateRule(bound, _CELL)
     silent = BehaviorRule("b", Mediator(; increasing=Branch([Hill("damage", 0.1, 2)], 3.0)))
-    @test isnothing(bindRule(deadCellRule(silent, :drop), cellAccessor))
+    @test isnothing(bindRule(deadCellRule(silent), cellAccessor))
 end
 
 @testset "bound rules — custom formulas" begin
@@ -167,9 +164,14 @@ end
     @test evaluateBound(bound, _CELL, nothing) ≈ 1.0 + (0.75 * 0.2) * 4.0 - 0.4
     @test (@inferred evaluateBound(bound, _CELL, nothing)) isa Float64
     @test allocations(bound, _CELL, nothing) == 0
-    #! the functions stay with the rule: through dead cells, and through binding again without them
+    #! the functions stay with the rule when it is bound again without them
     @test evaluateRule(bindRule(bound, cellAccessor), _CELL) == evaluateRule(bound, _CELL)
-    @test evaluateRule(deadCellRule(bound, :zero_response), _CELL) == 1.0
+    #! and when it is reduced to the signals of a dead cell; a side with none left is 0, with no call to its function
+    mixed = BehaviorRule("b", Mediator(; kind=:custom, decreasing=Branch([Linear("pressure", 0, 1)], 0.0; kind=:custom),
+                                        increasing=Branch([Linear(RawSignal("oxygen", true), 0, 10), Linear("damage", 0, 1)], 4.0; kind=:custom), base_value=1.0))
+    dead = deadCellRule(bindRule(mixed, cellAccessor; custom_aggregator=maximum, custom_mediator=(D, U, b_min, b_base, b_max) -> b_base + U * b_max - D))
+    @test evaluateBound(dead, _CELL, nothing) ≈ 4.0
+    @test (@inferred evaluateBound(dead, _CELL, nothing)) isa Float64
 end
 
 # At top level, as `evaluateBound` is, so that the measurement is of the calls alone.

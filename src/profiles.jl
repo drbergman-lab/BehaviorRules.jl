@@ -2,15 +2,15 @@ export RuleProfile, FULL_PROFILE, PHYSICELL_PROFILE, validateRules
 
 """
     RuleProfile(; name, signal_types, aggregators, mediators, behavior_types, references,
-                composition, nesting, dead_cells, signal_name, behavior_name)
+                composition, nesting, signal_name, behavior_name)
 
 The part of the rules standard that one program accepts, for
 [`validateRules`](@ref). Every keyword defaults to the whole standard.
 
 - `name`: what to call the profile in a message.
 - `signal_types`: the allowed elementary types and `"constant"`.
-- `aggregators`, `mediators`, `behavior_types`, `dead_cells`: the allowed names.
-  Leave `"custom"` out to refuse custom formulas.
+- `aggregators`, `mediators`, `behavior_types`: the allowed names. Leave `"custom"`
+  out to refuse custom formulas.
 - `references`: whether a [`Reference`](@ref) is allowed.
 - `composition`: whether a transformer may take another signal as its input.
   A transformer of a reference to a raw signal is not composition.
@@ -29,7 +29,6 @@ Base.@kwdef struct RuleProfile
     references::Bool = true
     composition::Bool = true
     nesting::Bool = true
-    dead_cells::Vector{String} = collect(_DEAD_CELL_POLICIES)
     signal_name::Function = Returns(true)
     behavior_name::Function = Returns(true)
 end
@@ -44,12 +43,10 @@ const FULL_PROFILE = RuleProfile()
 """
     PHYSICELL_PROFILE
 
-The [`RuleProfile`](@ref) of rules that PhysiCell reads: no constant signals,
-no transformer of another signal, and the `zero_response` policy for dead
-cells.
+The [`RuleProfile`](@ref) of rules that PhysiCell reads: no constant signals
+and no transformer of another signal.
 """
-const PHYSICELL_PROFILE = RuleProfile(; name="PhysiCell", signal_types=collect(_ELEMENTARY_TYPES), composition=false,
-                                      dead_cells=["zero_response"])
+const PHYSICELL_PROFILE = RuleProfile(; name="PhysiCell", signal_types=collect(_ELEMENTARY_TYPES), composition=false)
 
 """
     validateRules(rules::Rules; profile::RuleProfile=FULL_PROFILE) -> Vector{ValidationIssue}
@@ -70,8 +67,6 @@ Use [`throwOnError`](@ref) to turn the errors into an exception.
 """
 function validateRules(rules::Rules; profile::RuleProfile=FULL_PROFILE)
     issues = ValidationIssue[]
-    String(rules.dead_cells) in profile.dead_cells ||
-        push!(issues, _unsupported(profile, "", "the dead-cell policy '$(rules.dead_cells)'"))
     cell_types = String[]
     for ruleset in rules.rulesets
         location = "cell type '$(ruleset.cell_type)'"

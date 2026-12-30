@@ -3,7 +3,6 @@ export canonicalBehaviorType, canonicalDirection, canonicalResponse
 export signalTypeNames, elementNames
 export signalTypes, elementarySignalTypes, compositeSignalTypes
 export aggregators, mediators, behaviorTypes, directions
-export deadCellPolicies, canonicalDeadCellPolicy
 
 #=
 Canonical names emitted by this package. Inputs are matched against these
@@ -19,7 +18,6 @@ const _AGGREGATORS = ("multivariate_hill", "sum", "product", "mean", "min", "max
 const _BEHAVIOR_TYPES = ("setter", "accumulator", "attenuator")
 const _DIRECTIONS = ("increasing", "decreasing")
 const _RESPONSES = ("increases", "decreases")
-const _DEAD_CELL_POLICIES = ("drop", "zero_response")
 
 # Synonyms that are more than a respelling of the canonical signal type.
 const _SIGNAL_TYPE_SYNONYMS = (heaviside=("step", "switch"),)
@@ -220,19 +218,3 @@ behaviorTypes() = _BEHAVIOR_TYPES
 Return the canonical directions of a signal or reference. The default is the first.
 """
 directions() = _DIRECTIONS
-
-"""
-    deadCellPolicies() -> Tuple{Vararg{String}}
-
-Return the canonical policies for dead cells; see [`deadCellRule`](@ref). The
-default is the first.
-"""
-deadCellPolicies() = _DEAD_CELL_POLICIES
-
-"""
-    canonicalDeadCellPolicy(name::AbstractString) -> Union{String,Nothing}
-
-Return `"drop"` or `"zero_response"` for the `dead_cells` attribute of a rules
-file, or `nothing` if it is not recognized.
-"""
-canonicalDeadCellPolicy(name::AbstractString) = _match(name, _DEAD_CELL_POLICIES)

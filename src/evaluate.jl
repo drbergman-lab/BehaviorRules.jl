@@ -26,7 +26,7 @@ _rawValue(values, name::String) = Float64(values(name))
 @inline _value(s::Linear{D}, context) where {D} = linearResponse(Val(D), _value(s.input, context), s.signal_min, s.signal_max, s.inverse_range)
 @inline _value(s::Heaviside{D}, context) where {D} = heavisideResponse(Val(D), _value(s.input, context), s.threshold)
 @inline _value(s::Aggregator{K,Nothing}, context) where {K} = Float64(aggregateResponse(Val(K), _values(s.inputs, context)))
-@inline _value(s::Aggregator{:custom}, context) = Float64(s.custom(_values(s.inputs, context)))
+@inline _value(s::Aggregator{:custom}, context) = isempty(s.inputs) ? 0.0 : Float64(s.custom(_values(s.inputs, context)))
 _value(::Aggregator{:custom,Nothing}, context) =
     throw(UnsupportedRuleError("custom aggregator: pass its function to bindRule as `custom_aggregator`"))
 @inline _value(m::Mediator, context) = _mediate(m, context, nothing)

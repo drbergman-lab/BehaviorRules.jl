@@ -14,6 +14,9 @@ const FORMAT_VERSION = v"1.0"
 
 const _HAS_REFERENCE = ("partial_hill", "hill", "identity")
 
+# The last two are how XML itself names a schema for a file.
+const _ROOT_ATTRIBUTES = ("version", "noNamespaceSchemaLocation", "schemaLocation")
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Reading
 # ─────────────────────────────────────────────────────────────────────────────
@@ -38,7 +41,7 @@ _issue!(r::_Reader, severity::Symbol, location, message, kind::Symbol=:invalid) 
     push!(r.issues, ValidationIssue(severity, location, message, kind))
 
 """
-    readRules(path::AbstractString; unrecognized=:warning, no_signals=:warning, default_dead_cells=:drop) -> Rules
+    readRules(path::AbstractString; unrecognized=:warning, no_signals=:warning) -> Rules
     readRules(root::LightXML.XMLElement; kwargs...) -> Rules
 
 Read a rules file, or a `<behavior_rulesets>` element that is already parsed,
@@ -49,12 +52,12 @@ Every error in the file is collected and thrown as one `ArgumentError`.
 Warnings are logged. Two findings are warnings by default and errors on
 request, as in [`validateElements`](@ref):
 
-- `unrecognized`: an element that is not part of the format. It is skipped.
+- `unrecognized`: an element, or an attribute of the root, that is not part of
+  the format. It is skipped.
 - `no_signals`: a behavior or mediator with no signals, which holds its base
   value, or an aggregator with no signals used as an input, which is left out.
 
-`default_dead_cells` is the policy of a file that has no `dead_cells`
-attribute. To get the findings as a report instead of an exception, use
+To get the findings as a report instead of an exception, use
 [`validateRulesFile`](@ref).
 """
 function readRules(path::AbstractString; kwargs...)
@@ -67,10 +70,9 @@ function readRules(path::AbstractString; kwargs...)
     end
 end
 
-function readRules(xml_root::XMLElement; unrecognized::Symbol=:warning, no_signals::Symbol=:warning,
-                   default_dead_cells::Union{Symbol,AbstractString}=first(deadCellPolicies()))
+function readRules(xml_root::XMLElement; unrecognized::Symbol=:warning, no_signals::Symbol=:warning)
     reader = _Reader(unrecognized, no_signals)
-    rules = _readRoot(reader, xml_root, default_dead_cells)
+    rules = _readRoot(reader, xml_root)
     throwOnError(reader.issues)
     for issue in reader.issues
         @warn (isempty(issue.where) ? issue.message : "$(issue.where): $(issue.message)")
@@ -80,7 +82,7 @@ end
 
 """
     validateRulesFile(path::AbstractString; profile::RuleProfile=FULL_PROFILE, unrecognized=:warning,
-                      no_signals=:warning, default_dead_cells=:drop) -> ValidationReport
+                      no_signals=:warning) -> ValidationReport
 
 Read a rules file as [`readRules`](@ref) does and return every finding in a
 [`ValidationReport`](@ref) instead of throwing or logging: the problems in the
@@ -93,7 +95,7 @@ isvalid(report) || error("The rules file has problems:\\n\$report")
 ```
 """
 function validateRulesFile(path::AbstractString; profile::RuleProfile=FULL_PROFILE, unrecognized::Symbol=:warning,
-                           no_signals::Symbol=:warning, default_dead_cells::Union{Symbol,AbstractString}=first(deadCellPolicies()))
+                           no_signals::Symbol=:warning)
     reader = _Reader(unrecognized, no_signals)
     if !isfile(path)
         _issue!(reader, :error, "", "file not found: $path")
@@ -106,7 +108,7 @@ function validateRulesFile(path::AbstractString; profile::RuleProfile=FULL_PROFI
         return ValidationReport(path, reader.issues)
     end
     rules = try
-        _readRoot(reader, root(doc), default_dead_cells)
+        _readRoot(reader, root(doc))
     finally
         free(doc)
     end
@@ -116,16 +118,15 @@ function validateRulesFile(path::AbstractString; profile::RuleProfile=FULL_PROFI
     return ValidationReport(path, issues)
 end
 
-function _readRoot(r::_Reader, xml_root::XMLElement, default_dead_cells)
+function _readRoot(r::_Reader, xml_root::XMLElement)
     if name(xml_root) != "behavior_rulesets"
         _issue!(r, :error, "", "the root element must be <behavior_rulesets>, got <$(name(xml_root))>")
         return nothing
     end
     _readVersion!(r, xml_root)
-    dead_cells = something(attribute(xml_root, "dead_cells"), String(default_dead_cells))
-    if isnothing(canonicalDeadCellPolicy(dead_cells))
-        _issue!(r, :error, "", "unknown dead_cells=\"$dead_cells\"; expected one of $(join(deadCellPolicies(), ", "))")
-        dead_cells = first(deadCellPolicies())
+    for attribute_name in keys(attributes_dict(xml_root))
+        attribute_name in _ROOT_ATTRIBUTES ||
+            _issue!(r, r.unrecognized, "", "unrecognized attribute `$attribute_name` of <behavior_rulesets>", :unrecognized)
     end
     rulesets = BehaviorRuleset[]
     for e in child_elements(xml_root)
@@ -136,7 +137,7 @@ function _readRoot(r::_Reader, xml_root::XMLElement, default_dead_cells)
             _issue!(r, r.unrecognized, "", "unrecognized element <$(name(e))> in <behavior_rulesets>", :unrecognized)
         end
     end
-    return Rules(rulesets, dead_cells)
+    return Rules(rulesets)
 end
 
 function _readVersion!(r::_Reader, xml_root::XMLElement)
@@ -351,7 +352,6 @@ function writeRules(path::AbstractString, rules::Rules; force::Bool=false)
     try
         xml_root = create_root(doc, "behavior_rulesets")
         set_attribute(xml_root, "version", "$(FORMAT_VERSION.major).$(FORMAT_VERSION.minor)")
-        set_attribute(xml_root, "dead_cells", String(rules.dead_cells))
         for ruleset in rules.rulesets
             ruleset_e = new_child(xml_root, "behavior_ruleset")
             set_attribute(ruleset_e, "name", ruleset.cell_type)

@@ -6,12 +6,13 @@ editors and `xmllint` is in the repository at
 `schemas/behavior_rules-1.0.xsd`.
 
 Every name is matched without regard to case, spaces, underscores, or
-hyphens. An element that is not described here is skipped with a warning.
+hyphens. An element that is not described here is skipped with a warning, as
+is an attribute of the root.
 
 ## Structure
 
 ```xml
-<behavior_rulesets version="1.0" dead_cells="drop">
+<behavior_rulesets version="1.0">
   <behavior_ruleset name="tumor">
     <behavior name="cycle entry">
       <type>setter</type>
@@ -40,7 +41,6 @@ hyphens. An element that is not described here is skipped with a warning.
 | Element or attribute | Meaning | If omitted |
 |----------------------|---------|------------|
 | `version` of the root | the format version of the file | `1.0` |
-| `dead_cells` of the root | the policy for dead cells, `drop` or `zero_response`; see [Dead cells](@ref) | `drop` |
 | `<behavior_ruleset name>` | the rules of one cell type | |
 | `<behavior name>` | the rule for one behavior | |
 | `<type>` of a behavior | `setter`, `accumulator`, or `attenuator` | `setter` |
@@ -51,7 +51,9 @@ hyphens. An element that is not described here is skipped with a warning.
 | `<aggregator>` | the name of the aggregator of that side | `multivariate_hill` |
 | `<max_response>` | the response when that side is fully on | the base value |
 
-[The rules](@ref) gives the formulas behind the names.
+[The rules](@ref) gives the formulas behind the names. A mediator or an
+aggregator named `custom` is a function of your own, which you pass to
+[`bindRule`](@ref); see [Custom aggregators and mediators](@ref).
 
 ## Signals
 
@@ -87,7 +89,7 @@ An `aggregator` signal with no signals is left out with a warning, as is a
 transformer of one.
 
 A signal with a `name` may have `<applies_to_dead>`, which is `0`, `1`,
-`false`, or `true`, and `false` if omitted.
+`false`, or `true`, and `false` if omitted; see [Dead cells](@ref).
 
 ### References
 
@@ -120,15 +122,11 @@ carry `id` attributes to tell them apart. [`writeRules`](@ref) adds them, and
 
 ## Dead cells
 
-Each raw signal says whether it applies to dead cells, and the `dead_cells`
-attribute of the root says what happens to the signals that do not:
-
-- `drop`: they are removed from the rule that a dead cell follows. A rule left
-  with no signals does not act on a dead cell at all.
-- `zero_response`: they contribute a response of `0`, and every rule still
-  acts on a dead cell.
-
-[`deadCellRule`](@ref) applies the policy to one rule.
+The `<applies_to_dead>` of a raw signal says whether it applies to dead cells.
+One that does not is not a signal when the cell is dead: a dead cell follows
+the rule made of only the signals that apply, and a rule with none does not
+act on it. A `constant` signal always applies. [`deadCellRule`](@ref) gives
+the rule for a dead cell.
 
 ## Versions
 

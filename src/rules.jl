@@ -61,24 +61,18 @@ struct BehaviorRuleset
 end
 
 """
-    Rules(rulesets::Vector{BehaviorRuleset}; dead_cells=:drop)
+    Rules(rulesets::Vector{BehaviorRuleset})
 
-All the rules of a model: one [`BehaviorRuleset`](@ref) per cell type, and the
-`dead_cells` attribute of the file, `:drop` or `:zero_response`, which
-[`deadCellRule`](@ref) explains. This is what [`readRules`](@ref) returns and
-[`writeRules`](@ref) takes.
+All the rules of a model: one [`BehaviorRuleset`](@ref) per cell type. This is
+what [`readRules`](@ref) returns and [`writeRules`](@ref) takes.
 
 A `Rules` can be used as the list of its rulesets: `length(rules)`, `rules[1]`,
 and `for ruleset in rules` all work.
 """
 struct Rules
     rulesets::Vector{BehaviorRuleset}
-    dead_cells::Symbol
-    function Rules(rulesets::AbstractVector, dead_cells::Union{Symbol,AbstractString})
-        return new(convert(Vector{BehaviorRuleset}, rulesets), _kind(canonicalDeadCellPolicy, deadCellPolicies(), dead_cells, "dead-cell policy"))
-    end
+    Rules(rulesets::AbstractVector=BehaviorRuleset[]) = new(convert(Vector{BehaviorRuleset}, rulesets))
 end
-Rules(rulesets::AbstractVector=BehaviorRuleset[]; dead_cells::Union{Symbol,AbstractString}=first(deadCellPolicies())) = Rules(rulesets, dead_cells)
 
 Base.length(rules::Rules) = length(rules.rulesets)
 Base.eltype(::Type{Rules}) = BehaviorRuleset

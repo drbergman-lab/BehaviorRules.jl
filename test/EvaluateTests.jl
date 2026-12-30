@@ -55,38 +55,36 @@ end
     inputs(rule, side) = collect(getfield(rule.mediator, side).aggregator.inputs)
     rule = BehaviorRule("b", Mediator(; decreasing=Branch([alive("a"), dead("d")], 0.0; kind=:sum), increasing=Branch([alive("b")], 2.0), base_value=1.0))
 
-    dropped = deadCellRule(rule, :drop)
-    @test inputs(dropped, :decreasing) == [dead("d")]
-    @test isempty(inputs(dropped, :increasing))
-    @test dropped.mediator.increasing.max_response == 2.0
-    @test aggregatorType(dropped.mediator.decreasing.aggregator) === :sum
+    left = deadCellRule(rule)
+    @test inputs(left, :decreasing) == [dead("d")]
+    @test isempty(inputs(left, :increasing))
+    @test left.mediator.increasing.max_response == 2.0
+    @test aggregatorType(left.mediator.decreasing.aggregator) === :sum
+    #! only the signals that apply are read, and a side with none is 0
+    @test evaluateRule(left, Dict("d" => 1.0)) == 0.5
 
-    zeroed = deadCellRule(rule, "zero_response")
-    @test inputs(zeroed, :decreasing) == [ConstantSignal(0), dead("d")]
-    @test inputs(zeroed, :increasing) == [ConstantSignal(0)]
+    #! not a signal, rather than a signal of 0: the other input of a product or a mean is what counts
+    for kind in (:product, :mean, :min)
+        pair = BehaviorRule("b", Mediator(; increasing=Branch([alive("a"), dead("d")], 2.0; kind=kind), base_value=1.0))
+        @test evaluateRule(deadCellRule(pair), Dict("d" => 1.0)) == 1.5
+    end
 
-    only_alive = BehaviorRule("b", Mediator(; increasing=Branch([alive("a")], 2.0), base_value=1.0))
-    @test isnothing(deadCellRule(only_alive, :drop))
-    @test evaluateRule(deadCellRule(only_alive, :zero_response), Dict{String,Float64}()) == 1.0
-    @test isnothing(deadCellRule(BehaviorRule("b", Mediator()), :drop))
-    @test deadCellRule(BehaviorRule("b", Mediator()), :zero_response) == BehaviorRule("b", Mediator())
+    #! no rule is left without a signal that applies
+    @test isnothing(deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([alive("a")], 2.0), base_value=1.0))))
+    @test isnothing(deadCellRule(BehaviorRule("b", Mediator())))
 
-    #! a signal applies only if every raw signal under it does, and a constant always does
+    #! an input is reduced to what applies inside it, and a constant always applies
     nested = BehaviorRule("b", Mediator(; increasing=Branch([
         Linear(Aggregator([RawSignal("a", false), RawSignal("d", true)]; kind=:sum), 0, 1),
         Linear(Aggregator([RawSignal("a", false)]), 0, 1),
         Mediator(; increasing=Branch([alive("a")]), base_value=0.5),
         ConstantSignal(3), Reference(RawSignal("d", true), 1)]), base_value=1.0))
-    @test inputs(deadCellRule(nested, :drop), :increasing) ==
+    @test inputs(deadCellRule(nested), :increasing) ==
           [Linear(Aggregator([RawSignal("d", true)]; kind=:sum), 0, 1), ConstantSignal(3), Reference(RawSignal("d", true), 1)]
-    kept = inputs(deadCellRule(nested, :zero_response), :increasing)
-    @test length(kept) == 5
-    @test kept[2] == Linear(Aggregator([ConstantSignal(0)]), 0, 1)
-    @test deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([dead("d")]))), :drop).mediator.increasing.aggregator.inputs == (dead("d"),)
+    @test deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([dead("d")])))).mediator.increasing.aggregator.inputs == (dead("d"),)
     #! every transformer is rebuilt around what is left of its input
     mixed = Aggregator([RawSignal("a", false), RawSignal("d", true)]; kind=:sum)
-    left = Aggregator([RawSignal("d", true)]; kind=:sum)
+    reduced = Aggregator([RawSignal("d", true)]; kind=:sum)
     wrap(inner) = AbstractSignal[Reference(inner, 1), PartialHill(inner, 1, 2), Hill(inner, 1, 2), Linear(inner, 0, 1), Heaviside(inner, 1)]
-    @test inputs(deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch(wrap(mixed)))), :drop), :increasing) == wrap(left)
-    @test_throws ArgumentError deadCellRule(rule, :bogus)
+    @test inputs(deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch(wrap(mixed))))), :increasing) == wrap(reduced)
 end

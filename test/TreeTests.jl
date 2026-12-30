@@ -28,12 +28,9 @@ using BehaviorRules, Test
     @test mediatorType(Mediator(; kind="increasing dominant")) === :increasing_dominant
     @test mediatorType(Mediator()) === :decreasing_dominant
     @test ruleType(BehaviorRule("b", Mediator(); type="Accumulator")) === :accumulator
-    @test Rules().dead_cells === :drop
-    @test Rules(BehaviorRuleset[]; dead_cells="Zero Response").dead_cells === :zero_response
     @test_throws ArgumentError Aggregator(["x"]; kind=:bogus)
     @test_throws ArgumentError Mediator(; kind="bogus")
     @test_throws ArgumentError BehaviorRule("b", Mediator(); type=:bogus)
-    @test_throws ArgumentError Rules(BehaviorRuleset[]; dead_cells=:bogus)
 
     #! the response limits and the behavior endpoints
     @test_throws ArgumentError Mediator(; decreasing=Branch(["x"], 2.0), base_value=1.0)
@@ -56,8 +53,7 @@ end
     kinds(issues) = [(i.severity, i.kind) for i in issues]
     plain = BehaviorRule("b", Mediator(; increasing=Branch([Hill("x", 1, 2), Reference("y", 1)], 2.0), base_value=1.0))
     @test isempty(validateRules(Rules([BehaviorRuleset("c", [plain])])))
-    @test isempty(validateRules(Rules([BehaviorRuleset("c", [plain])]; dead_cells=:zero_response); profile=PHYSICELL_PROFILE))
-    @test kinds(validateRules(Rules([BehaviorRuleset("c", [plain])]); profile=PHYSICELL_PROFILE)) == [(:error, :unsupported)]
+    @test isempty(validateRules(Rules([BehaviorRuleset("c", [plain])]); profile=PHYSICELL_PROFILE))
 
     @test kinds(validateRules(BehaviorRule("b", Mediator()))) == [(:warning, :no_signals)]
     duplicated = Rules([BehaviorRuleset("c", [plain, plain]), BehaviorRuleset("c", BehaviorRule[])])

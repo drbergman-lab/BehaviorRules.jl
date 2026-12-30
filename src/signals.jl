@@ -66,8 +66,8 @@ abstract type AbstractSignal end
     RawSignal(name::AbstractString, applies_to_dead::Bool=false)
 
 A signal read from the simulator by `name`, such as `"oxygen"`. The name is
-not interpreted here. `applies_to_dead` says whether the signal is defined for
-a dead cell.
+not interpreted here. `applies_to_dead` says whether it is a signal of a dead
+cell too; see [`deadCellRule`](@ref).
 
 Used directly as an input, a raw signal is the `identity` transformer.
 

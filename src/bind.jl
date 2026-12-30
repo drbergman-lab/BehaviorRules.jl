@@ -58,7 +58,8 @@ dispatch at run time and allocates nothing, provided the readers do not.
 A `custom` aggregator or mediator is computed by the functions given here:
 `custom_aggregator(xs)` for the tuple `xs` of the values of its inputs, and
 `custom_mediator(D, U, b_min, b_base, b_max)` as in [`mediateResponse`](@ref).
-Without them such a rule throws an [`UnsupportedRuleError`](@ref).
+Without them such a rule throws an [`UnsupportedRuleError`](@ref). An
+aggregator with no inputs is `0`, and its function is not called.
 
 `bindRule(nothing, accessor)` is `nothing`, so that the result of
 [`deadCellRule`](@ref) can be bound directly.
