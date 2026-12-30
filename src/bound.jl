@@ -220,11 +220,19 @@ end
 
 """
     evaluateRule(bound::BoundRule, context; base=nothing) -> Float64
+    evaluateRule(bound::BoundRule, context, base) -> Float64
 
-Evaluate a rule made by [`bindRule`](@ref). `context` is passed to the
-functions that read the raw signals. The result and `base` are as for
+Evaluate a rule made by [`bindRule`](@ref). `context` is passed, untouched, to
+the functions that read the raw signals. The result and `base` are as for
 `evaluateRule(rule, values; base)`, and the result is not clamped: a rate can
 be negative.
+
+Each shape of rule is its own type, so a list of the rules of a cell type has
+an abstract element type, and calling them from it dispatches once per rule.
+The form with `base` as an argument has a fixed signature and return type for
+that boundary, for example in a `FunctionWrapper{Float64,Tuple{Cell,Float64}}`;
+everything inside the call is static.
 """
-@inline evaluateRule(bound::BoundRule, context; base::Union{Nothing,Real}=nothing) =
+@inline evaluateRule(bound::BoundRule, context; base::Union{Nothing,Real}=nothing) = evaluateRule(bound, context, base)
+@inline evaluateRule(bound::BoundRule, context, base::Union{Nothing,Real}) =
     _mediate(bound.mediator, context, _fallbackBase(bound, base))

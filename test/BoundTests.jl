@@ -1,5 +1,6 @@
 using BehaviorRules, Test
 using Statistics: median
+using FunctionWrappers: FunctionWrapper
 
 # A stand-in for a simulator's cell: fields of several number types.
 struct TestCell
@@ -154,4 +155,35 @@ end
     @test evaluateBound(bound, _CELL, nothing) ≈ 1.0 + (0.75 * 0.2) * 4.0 - 0.4
     @test (@inferred evaluateBound(bound, _CELL, nothing)) isa Float64
     @test allocations(bound, _CELL, nothing) == 0
+end
+
+@testset "bound rules — one list of rules of different shapes" begin
+    #! each shape is its own type, so a list of them is called through a wrapper with a fixed signature
+    shapes = [BehaviorRule("a", Mediator(; increasing=Branch([PartialHill("oxygen", 5, 2)], 3.0))),
+              BehaviorRule("b", Mediator(; decreasing=Branch([Linear("pressure", 0, 1; increasing=false), Heaviside("contacts", 2)], 0.0; kind=:mean))),
+              BehaviorRule("c", Mediator(; kind=:neutral, increasing=Branch([Hill("damage", 0.1, 2), "ratio", RawSignal("dead", true)], 2.0; kind=:median)); type=:accumulator)]
+    Wrapped = FunctionWrapper{Float64,Tuple{TestCell,Float64}}
+    wrapped = Wrapped[Wrapped(let bound = bindRule(rule, cellAccessor); (cell, base) -> evaluateRule(bound, cell, base); end) for rule in shapes]
+    total(rules, cell, base) = (s = 0.0; for rule in rules; s += rule(cell, base); end; s)
+    @test total(wrapped, _CELL, 1.5) ≈ sum(evaluateRule(rule, _CELL_VALUES; base=1.5) for rule in shapes)
+    @test (total(wrapped, _CELL, 1.5); @allocated total(wrapped, _CELL, 1.5)) == 0
+end
+
+@testset "bound rules — immutable and shared across threads" begin
+    rule = BehaviorRule("b", Mediator(; decreasing=Branch([Hill("pressure", 0.5, 2)], 0.0), increasing=Branch([Linear("oxygen", 0, 10), Aggregator(["damage", "ratio"]; kind=:max)], 3.0), base_value=1.0))
+    bound = bindRule(rule, cellAccessor)
+    immutable(x) = !ismutabletype(typeof(x)) && all(immutable(getfield(x, i)) for i in 1:nfields(x) if !(getfield(x, i) isa Union{Function,Number,Nothing}))
+    @test immutable(bound.mediator)
+    @test isbitstype(typeof(bound.mediator))
+    cells = [TestCell(20rand(), rand(), rand(), rand(0:5), rand(Bool), rand(1:9) // 10) for _ in 1:2000]
+    serial = [evaluateRule(bound, cell, 1.0) for cell in cells]
+    threaded = similar(serial)
+    Threads.@threads for i in eachindex(cells)
+        threaded[i] = evaluateRule(bound, cells[i], 1.0)
+    end
+    @test threaded == serial
+    #! any context: a named tuple, and a number
+    @test evaluateRule(bindRule(rule, name -> (values -> getfield(values, Symbol(name)))), (oxygen=5.0, pressure=0.5, damage=0.2, ratio=0.1), 1.0) ≈
+          evaluateRule(rule, Dict("oxygen" => 5.0, "pressure" => 0.5, "damage" => 0.2, "ratio" => 0.1))
+    @test evaluateRule(bindRule(BehaviorRule("b", Mediator(; increasing=Branch(["x"], 4.0; kind=:sum), base_value=0.0)), name -> (x -> 2x)), 0.25, nothing) == 2.0
 end
