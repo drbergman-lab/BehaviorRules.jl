@@ -108,8 +108,8 @@ The transformer acts on `oxygen - 5`, or on `5 - oxygen` for a `decreasing`
 reference, and on `0` where that is negative. `<half_max>` is still a value of
 the signal: the response above is half at an oxygen of 15. It must lie on the
 side of the reference that the `<type>` names. In the tree this signal is
-`Hill(Reference("oxygen", 5), 10, 2)`, with the half-max as a distance from
-the reference.
+`Hill(Reference("oxygen", 5), 15, 2)`: the half-max is the same number in
+both.
 
 ### The `id` attribute
 

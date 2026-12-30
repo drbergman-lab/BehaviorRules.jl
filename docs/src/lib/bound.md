@@ -19,7 +19,8 @@ readers = Dict("oxygen" => (cell -> cell.oxygen), "pressure" => (cell -> cell.pr
 
 rule = rules[1].rules[1]
 live = bindRule(rule, name -> get(readers, name, nothing))
-dead = bindRule(deadCellRule(rule, rules.dead_cells), name -> get(readers, name, nothing))  # `nothing` if dead cells follow no rule
+# optional: a separate rule for dead cells, or `nothing` if no signal applies to them
+dead = bindRule(deadCellRule(rule, rules.dead_cells), name -> get(readers, name, nothing))
 
 # for every cell, at every step
 evaluateRule(live, cell; base=base_value_of_the_behavior)

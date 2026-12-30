@@ -1,5 +1,5 @@
 export AbstractSignal, RawSignal, ConstantSignal, Reference
-export PartialHill, Hill, Linear, Heaviside, halfMax
+export PartialHill, Hill, Linear, Heaviside
 export Aggregator, Branch, Mediator
 export BehaviorRule, BehaviorRuleset, Rules
 
@@ -78,20 +78,35 @@ struct Reference <: AbstractSignal
 end
 Reference(input, value::Real; increasing::Bool=true) = Reference(_signal(input), value, increasing)
 
+#=
+Check the parameters of a Hill-type signal and return the half-max that its
+formula uses. Without a reference that is `half_max`. With one, the formula
+acts on the distance from the reference, so it is the distance of `half_max`
+from the reference. It is computed here, once, so that neither evaluating a
+signal nor writing it to a file has to convert between the two.
+=#
+function _hillHalfMax(input::AbstractSignal, half_max::Real, hill_power::Real)
+    input isa Reference || (throwOnError(validateHillParameters(half_max, hill_power)); return float(half_max))
+    throwOnError(validateHillParameters(half_max, hill_power; reference=input.value, increasing=input.increasing))
+    return referenceDifference(half_max, input.value; increasing=input.increasing)
+end
+
 """
     PartialHill(input, half_max::Real, hill_power::Real)
 
 The `partial_hill` transformer of `input`: [`partialHillResponse`](@ref). It
 is unbounded, and is meant for the `multivariate_hill` aggregator, which
 saturates the sum.
+
+`half_max` is as for [`Hill`](@ref).
 """
 struct PartialHill <: AbstractSignal
     input::AbstractSignal
     half_max::Float64
     hill_power::Float64
+    half_max_distance::Float64
     function PartialHill(input::AbstractSignal, half_max::Real, hill_power::Real)
-        throwOnError(validateHillParameters(half_max, hill_power))
-        return new(input, half_max, hill_power)
+        return new(input, half_max, hill_power, _hillHalfMax(input, half_max, hill_power))
     end
 end
 PartialHill(input::AbstractString, half_max::Real, hill_power::Real) = PartialHill(_signal(input), half_max, hill_power)
@@ -101,45 +116,25 @@ PartialHill(input::AbstractString, half_max::Real, hill_power::Real) = PartialHi
 
 The `hill` transformer of `input`: [`hillResponse`](@ref), which is `0.5` at
 `half_max` and approaches `1`.
+
+`half_max` is the value at which the response is half, exactly as a file gives
+it. If `input` is a [`Reference`](@ref), it is a value of the signal the
+reference is taken from, on the side of the reference its direction names:
+`Hill(Reference("oxygen", 5), 15, 2)` is `0.5` at an oxygen of `15`. The field
+`half_max_distance` is what the formula then uses, the distance of `half_max`
+from the reference (`10` here), computed once in the constructor; without a
+reference it equals `half_max`.
 """
 struct Hill <: AbstractSignal
     input::AbstractSignal
     half_max::Float64
     hill_power::Float64
+    half_max_distance::Float64
     function Hill(input::AbstractSignal, half_max::Real, hill_power::Real)
-        throwOnError(validateHillParameters(half_max, hill_power))
-        return new(input, half_max, hill_power)
+        return new(input, half_max, hill_power, _hillHalfMax(input, half_max, hill_power))
     end
 end
 Hill(input::AbstractString, half_max::Real, hill_power::Real) = Hill(_signal(input), half_max, hill_power)
-
-"""
-    halfMax(signal::Union{PartialHill,Hill}) -> Float64
-
-Return the half-max of `signal` as a value of what is measured. Without a
-reference that is the field `half_max`. For a transformer of a
-[`Reference`](@ref), whose `half_max` is a distance from the reference, it is
-the value at that distance: `halfMax(Hill(Reference("oxygen", 5), 10, 2))` is
-`15`. This is the `<half_max>` of the signal in a file.
-
-Adding the reference back can be one unit in the last place off the number a
-file first had, so the result is the shortest number that gives the same
-distance.
-"""
-function halfMax(s::Union{PartialHill,Hill})
-    reference = s.input
-    reference isa Reference || return s.half_max
-    half_max = reference.increasing ? reference.value + s.half_max : reference.value - s.half_max
-    #! 17 significant digits give `half_max` itself, so the search ends at the latest there
-    for digits in 1:17
-        candidate = round(half_max; sigdigits=digits)
-        if referenceDifference(candidate, reference.value; increasing=reference.increasing) == s.half_max
-            half_max = candidate
-            break
-        end
-    end
-    return half_max
-end
 
 """
     Linear(input, signal_min::Real, signal_max::Real; increasing::Bool=true)

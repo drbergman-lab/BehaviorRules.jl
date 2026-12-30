@@ -1,44 +1,51 @@
 export deadCellRule
 
 #=
-A rule is written once but a simulator applies it to live and to dead cells,
-and some raw signals mean nothing for a dead cell: each RawSignal says so with
-`applies_to_dead`. This file derives, from a rule as written, the rule a dead
-cell follows. The simulator keeps the rule as written for live cells and the
-result of `deadCellRule` for dead ones.
+Each RawSignal says whether it applies to dead cells (`applies_to_dead`). That
+is all the rules themselves say about dead cells. What a simulator does with a
+dead cell is its own decision: it may skip dead cells, run the same rule, or
+run a different one.
 
-`_dead` walks the tree from the leaves up and returns each signal as a dead
-cell sees it, or `nothing` if it does not apply:
+`deadCellRule` is a tool for the last of these. Given a rule, it returns the
+rule made of only the signals that apply to dead cells, so a simulator that
+wants one does not have to walk the tree itself. Nothing else in the package
+calls it.
+
+`_dead` walks the tree from the leaves up and returns each signal with only
+the parts that apply to dead cells, or `nothing` if none of it does:
 
 - a raw signal applies only if it says so, and a constant always does;
 - a transformer applies if its input does, and is rebuilt around what is left
   of that input;
-- an aggregator keeps the inputs that apply. Under `drop` the others are
-  removed, and an aggregator with none left does not apply either. Under
-  `zero_response` each of the others becomes a constant 0, so nothing is ever
-  removed;
+- an aggregator keeps the inputs that apply. With `:drop` the others are
+  removed, and an aggregator with none left does not apply either. With
+  `:zero_response` each of the others becomes a constant 0, so nothing is
+  ever removed;
 - a mediator applies unless both of its sides are gone.
 =#
 
 """
     deadCellRule(rule::BehaviorRule, policy) -> Union{BehaviorRule,Nothing}
 
-Return the rule that a dead cell follows, or `nothing` if it follows none.
-`policy` is `:drop` or `:zero_response`, usually the `dead_cells` of the
-[`Rules`](@ref) the rule is from.
+Return `rule` restricted to the signals that apply to dead cells, or `nothing`
+if no rule is left. This is a helper for a simulator that evaluates a separate
+rule for dead cells; whether and how dead cells follow rules is the
+simulator's decision.
 
-A [`RawSignal`](@ref) applies to a dead cell if its `applies_to_dead` is set,
+A [`RawSignal`](@ref) applies to dead cells if its `applies_to_dead` is set,
 a [`ConstantSignal`](@ref) always applies, and a transformer applies if its
-input does.
+input does. `policy` says what becomes of a signal that does not apply:
 
-- `:drop`: a signal that does not apply is removed from the aggregator it is
-  in, an aggregator or mediator left with no signals is removed in turn, and a
-  rule left with no signals gives `nothing`. A dead cell then keeps the value
-  the behavior had.
-- `:zero_response`: a signal that does not apply is replaced by a constant
-  `0`. This is a response of zero, not a raw signal of zero: a decreasing
-  `linear` signal would give `1` for a raw signal of zero. Every rule is kept,
-  so a rule with no signal that applies sets a dead cell to its base value.
+- `:drop`: it is removed from the aggregator it is in, an aggregator or
+  mediator left with no signals is removed in turn, and a rule left with no
+  signals gives `nothing`.
+- `:zero_response`: it is replaced by a constant `0`. This is a response of
+  zero, not a raw signal of zero: a decreasing `linear` signal would give `1`
+  for a raw signal of zero. Every rule is kept, so a rule with no signal that
+  applies evaluates to its base value. This is what PhysiCell does.
+
+A rules file can name one of the two in its `dead_cells` attribute, which is
+the `dead_cells` field of [`Rules`](@ref).
 
 # Examples
 ```jldoctest

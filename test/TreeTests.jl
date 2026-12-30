@@ -4,9 +4,15 @@ using BehaviorRules, Test
     @test Hill("oxygen", 10, 2).input == RawSignal("oxygen", false)
     @test Linear("x", 0, 1; increasing=false).increasing == false
     @test Linear("x", 2, 6).inverse_range === inverseRange(2, 6) === 0.25
-    @test halfMax(Hill("x", 3, 2)) == 3.0
-    @test halfMax(Hill(Reference("x", 0.1), 0.3 - 0.1, 2)) == 0.3
-    @test halfMax(PartialHill(Reference("x", 5; increasing=false), 2, 1)) == 3.0
+    #! the half-max is kept as given; what the formula uses is its distance from the reference
+    @test Hill("x", 3, 2).half_max === Hill("x", 3, 2).half_max_distance === 3.0
+    referenced = Hill(Reference("x", 0.1), 0.3, 2)
+    @test referenced.half_max === 0.3 && referenced.half_max_distance === 0.3 - 0.1
+    below = PartialHill(Reference("x", 5; increasing=false), 3, 1)
+    @test below.half_max === 3.0 && below.half_max_distance === 2.0
+    #! it must lie on the side of the reference that the direction names
+    @test_throws ArgumentError Hill(Reference("x", 5), 3, 2)
+    @test_throws ArgumentError Hill(Reference("x", 5; increasing=false), 7, 2)
     @test Reference("x", 2).increasing
     @test_throws ArgumentError RawSignal(" ")
     @test_throws ArgumentError ConstantSignal(NaN)
@@ -65,7 +71,7 @@ end
     @test isempty(validateRules(nested(0.5)))
     @test kinds(validateRules(nested(nothing))) == [(:error, :missing)]
 
-    composed = BehaviorRule("b", Mediator(; increasing=Branch([Linear(Hill("x", 1, 2), 0, 1), ConstantSignal(1), Hill(Reference("y", 1), 1, 2)]), base_value=1.0))
+    composed = BehaviorRule("b", Mediator(; increasing=Branch([Linear(Hill("x", 1, 2), 0, 1), ConstantSignal(1), Hill(Reference("y", 1), 2, 2)]), base_value=1.0))
     @test isempty(validateRules(composed))
     @test length(validateRules(composed; profile=PHYSICELL_PROFILE)) == 2
     strict = RuleProfile(; name="strict", aggregators=["sum"], mediators=["neutral"], behavior_types=["accumulator"], references=false,
@@ -73,7 +79,7 @@ end
     issues = validateRules(nested(0.5); profile=strict)
     @test all(i -> i.kind == :unsupported && occursin("strict profile", i.message), issues)
     @test length(issues) == 8
-    @test length(validateRules(BehaviorRule("a", Mediator(; kind=:neutral, increasing=Branch([Reference("x", 1), Hill(Reference("x", 1), 1, 1)]; kind=:sum), base_value=0.0);
+    @test length(validateRules(BehaviorRule("a", Mediator(; kind=:neutral, increasing=Branch([Reference("x", 1), Hill(Reference("x", 1), 2, 1)]; kind=:sum), base_value=0.0);
                                             type=:accumulator, behavior_saturation=1); profile=strict)) == 4
 
     #! rates that look unintended are warnings

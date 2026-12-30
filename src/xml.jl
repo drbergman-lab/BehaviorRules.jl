@@ -265,12 +265,7 @@ function _readSignal(r::_Reader, e::XMLElement, outer::AbstractString)
 
     if type == "partial_hill" || type == "hill"
         half_max, hill_power = _requiredFloat(e, "half_max"), _requiredFloat(e, "hill_power")
-        if !isnothing(reference)
-            #! in the file the half-max is a value of the signal; in the tree it is measured from the reference
-            throwOnError(validateHillParameters(half_max, hill_power; reference=value, increasing=increasing))
-            input = Reference(input, value, increasing)
-            half_max = referenceDifference(half_max, value; increasing=increasing)
-        end
+        isnothing(reference) || (input = Reference(input, value, increasing))
         return type == "hill" ? Hill(input, half_max, hill_power) : PartialHill(input, half_max, hill_power)
     elseif type == "identity"
         return isnothing(reference) ? input : Reference(input, value, increasing)
@@ -457,7 +452,7 @@ function _fill!(e::XMLElement, s::Union{PartialHill,Hill})
     reference = s.input isa Reference ? s.input : nothing
     input = isnothing(reference) ? s.input : reference.input
     _start!(e, input, _signalType(s))
-    _child!(e, "half_max", halfMax(s))
+    _child!(e, "half_max", s.half_max)
     _child!(e, "hill_power", s.hill_power)
     isnothing(reference) || _writeReference!(e, reference)
     _writeInput!(e, input)

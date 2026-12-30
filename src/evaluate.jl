@@ -43,8 +43,8 @@ julia> evaluateSignal(Aggregator(["a", Linear("b", 0, 4)]; kind=:sum), name -> 2
 evaluateSignal(s::RawSignal, values) = _rawValue(values, s.name)
 evaluateSignal(s::ConstantSignal, values) = s.value
 evaluateSignal(s::Reference, values) = referenceDifference(evaluateSignal(s.input, values), s.value; increasing=s.increasing)
-evaluateSignal(s::PartialHill, values) = partialHillResponse(evaluateSignal(s.input, values), s.half_max, s.hill_power)
-evaluateSignal(s::Hill, values) = hillResponse(evaluateSignal(s.input, values), s.half_max, s.hill_power)
+evaluateSignal(s::PartialHill, values) = partialHillResponse(evaluateSignal(s.input, values), s.half_max_distance, s.hill_power)
+evaluateSignal(s::Hill, values) = hillResponse(evaluateSignal(s.input, values), s.half_max_distance, s.hill_power)
 evaluateSignal(s::Linear, values) = _linear(s, evaluateSignal(s.input, values))
 
 # The direction is a field, so pick between the two methods that hold the formulas.

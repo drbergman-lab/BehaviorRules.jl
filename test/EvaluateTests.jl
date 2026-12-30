@@ -9,7 +9,7 @@ using BehaviorRules, Test
     @test evaluateSignal(Reference("x", 5), values) == 0.0
     @test evaluateSignal(PartialHill("x", 1.5, 2), values) == 4.0
     @test evaluateSignal(Hill("x", 3, 4), values) == 0.5
-    @test evaluateSignal(Hill(Reference("x", 1), 2, 4), values) == 0.5
+    @test evaluateSignal(Hill(Reference("x", 1), 3, 4), values) == 0.5
     @test evaluateSignal(Linear("x", 2, 6), values) == 0.25
     @test evaluateSignal(Linear("x", 2, 6; increasing=false), values) == 0.75
     @test evaluateSignal(Heaviside("x", 3), values) == 1.0

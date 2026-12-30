@@ -107,8 +107,8 @@ function _bind(b::_Binder, s::Reference)
     input = _bind(b, s.input)
     return BoundReference{_directionSymbol(s.increasing),typeof(input)}(input, s.value)
 end
-_bind(b::_Binder, s::PartialHill) = BoundPartialHill(_bind(b, s.input), s.half_max, s.hill_power)
-_bind(b::_Binder, s::Hill) = BoundHill(_bind(b, s.input), s.half_max, s.hill_power)
+_bind(b::_Binder, s::PartialHill) = BoundPartialHill(_bind(b, s.input), s.half_max_distance, s.hill_power)
+_bind(b::_Binder, s::Hill) = BoundHill(_bind(b, s.input), s.half_max_distance, s.hill_power)
 function _bind(b::_Binder, s::Linear)
     input = _bind(b, s.input)
     return BoundLinear{_directionSymbol(s.increasing),typeof(input)}(input, s.signal_min, s.signal_max, s.inverse_range)
@@ -160,8 +160,9 @@ A `custom` aggregator or mediator is computed by the functions given here:
 `custom_mediator(D, U, b_min, b_base, b_max)` as in [`mediateResponse`](@ref).
 Without them such a rule throws an [`UnsupportedRuleError`](@ref).
 
-For the rule that dead cells follow, bind what [`deadCellRule`](@ref) returns;
-`bindRule(nothing, accessor)` is `nothing`, for when they follow none.
+A simulator that evaluates a separate rule for dead cells can bind what
+[`deadCellRule`](@ref) returns; `bindRule(nothing, accessor)` is `nothing`,
+for when no rule is left.
 
 # Examples
 ```jldoctest

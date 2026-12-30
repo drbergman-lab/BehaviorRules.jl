@@ -20,7 +20,7 @@ _signal(text) = only(only(only(_read(_signalXML(text)).rulesets).rules).mediator
 @testset "write then read" begin
     rule = BehaviorRule("cycle entry", Mediator(; kind="increasing dominant",
         decreasing=Branch([PartialHill("pressure", 0.5, 2), Linear(Aggregator(["a", ConstantSignal(2)]; kind=:sum), 0, 4; increasing=false)], 0.0),
-        increasing=Branch([Hill(Reference("oxygen", 0.1), 0.3 - 0.1, 2), Heaviside("time", 3), Heaviside("time", 5; increasing=false),
+        increasing=Branch([Hill(Reference("oxygen", 0.1), 0.3, 2), Heaviside("time", 3), Heaviside("time", 5; increasing=false),
                            Reference("x", 2.0; increasing=false), RawSignal("debris", true), PartialHill(Reference(Heaviside("z", 1e-5), 0.5; increasing=false), 0.25, 3),
                            Mediator(; base_value=0.5, increasing=Branch(["y"], 1.0)), Mediator(; base_value=0.5, decreasing=Branch(["y"], 0.1))], 3.0; kind=:mean),
         base_value=1.0))
@@ -62,12 +62,13 @@ end
     @test _signal("""<signal name="x" type="identity"/>""") == RawSignal("x", false)
     @test _signal("""<signal type="constant"><value>2.5</value></signal>""") == ConstantSignal(2.5)
     @test _signal("""<signal type="identity"><signal name="x" type="linear"><signal_min>0</signal_min><signal_max>1</signal_max></signal></signal>""") == Linear("x", 0, 1)
-    #! a half-max of 0.3 from a reference of 0.1 is the distance between them
+    #! the half-max is the number in the file, with or without a reference
     referenced = _signal("""<signal name="x" type="hill"><half_max>0.3</half_max><hill_power>2</hill_power><reference><value>0.1</value></reference></signal>""")
-    @test referenced == Hill(Reference("x", 0.1), 0.3 - 0.1, 2)
+    @test referenced == Hill(Reference("x", 0.1), 0.3, 2)
+    @test referenced.half_max === 0.3
     @test evaluateSignal(referenced, Dict("x" => 0.3)) == 0.5
     below = _signal("""<signal name="x" type="partial_hill"><half_max>1</half_max><hill_power>1</hill_power><reference><type>decreasing</type><value>3</value></reference></signal>""")
-    @test below == PartialHill(Reference("x", 3; increasing=false), 2, 1)
+    @test below == PartialHill(Reference("x", 3; increasing=false), 1, 1)
 end
 
 @testset "findings when reading" begin
