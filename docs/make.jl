@@ -16,10 +16,13 @@ makedocs(;
     pages=[
         "Home" => "index.md",
         "The rules" => "rules.md",
+        "The file format" => "format.md",
         "Documentation" => [
             "lib/names.md",
             "lib/validate.md",
             "lib/formulas.md",
+            "lib/tree.md",
+            "lib/files.md",
         ],
     ]
 )

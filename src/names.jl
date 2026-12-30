@@ -3,6 +3,7 @@ export canonicalBehaviorType, canonicalDirection, canonicalResponse
 export signalTypeNames, elementNames
 export signalTypes, elementarySignalTypes, compositeSignalTypes
 export aggregators, mediators, behaviorTypes, directions
+export deadCellPolicies, canonicalDeadCellPolicy
 
 #=
 Canonical names emitted by this package. Inputs are matched against these
@@ -10,12 +11,15 @@ after normalisation (lowercase, with separators stripped) so that
 `partial_hill`, `partial hill`, and `PartialHill` are all equivalent.
 =#
 const _ELEMENTARY_TYPES = ("partial_hill", "hill", "linear", "heaviside", "identity")
+const _CONSTANT_TYPES = ("constant",)
 const _COMPOSITE_TYPES = ("mediator", "aggregator")
+const _SIGNAL_TYPES = (_ELEMENTARY_TYPES..., _CONSTANT_TYPES..., _COMPOSITE_TYPES...)
 const _MEDIATORS = ("decreasing_dominant", "increasing_dominant", "neutral", "custom")
 const _AGGREGATORS = ("multivariate_hill", "sum", "product", "mean", "min", "max", "median", "geometric_mean", "first", "custom")
 const _BEHAVIOR_TYPES = ("setter", "accumulator", "attenuator")
 const _DIRECTIONS = ("increasing", "decreasing")
 const _RESPONSES = ("increases", "decreases")
+const _DEAD_CELL_POLICIES = ("drop", "zero_response")
 
 # Synonyms that are more than a respelling of the canonical signal type.
 const _SIGNAL_TYPE_SYNONYMS = (heaviside=("step", "switch"),)
@@ -27,11 +31,12 @@ const _ELEMENTS = (
     behavior     = (required=(), optional=("type", "base_value", "behavior_base", "behavior_saturation", "mediator", _BRANCHES...)),
     mediator     = (required=(), optional=("base_value", "mediator", _BRANCHES...)),
     aggregator   = (required=(), optional=("aggregator", "max_response", "signal")),
-    partial_hill = (required=("half_max", "hill_power"), optional=("applies_to_dead", "reference")),
-    hill         = (required=("half_max", "hill_power"), optional=("applies_to_dead", "reference")),
-    linear       = (required=("signal_min", "signal_max"), optional=("applies_to_dead", "type")),
-    heaviside    = (required=("threshold",), optional=("applies_to_dead", "type")),
-    identity     = (required=(), optional=("applies_to_dead", "reference")),
+    partial_hill = (required=("half_max", "hill_power"), optional=("applies_to_dead", "reference", "signal")),
+    hill         = (required=("half_max", "hill_power"), optional=("applies_to_dead", "reference", "signal")),
+    linear       = (required=("signal_min", "signal_max"), optional=("applies_to_dead", "type", "signal")),
+    heaviside    = (required=("threshold",), optional=("applies_to_dead", "type", "signal")),
+    identity     = (required=(), optional=("applies_to_dead", "reference", "signal")),
+    constant     = (required=("value",), optional=()),
 )
 
 _normalize(s::AbstractString) = replace(lowercase(s), r"[_\s\-]" => "")
@@ -50,8 +55,8 @@ end
 Return the canonical form of a signal type, or
 `nothing` if `name` is not a signal type. The canonical elementary types are
 `"partial_hill"`, `"hill"`, `"linear"`, `"heaviside"`, and `"identity"`; the
-composite types are `"mediator"` and `"aggregator"`. `"step"` and `"switch"`
-are synonyms of `"heaviside"`.
+composite types are `"mediator"` and `"aggregator"`; and `"constant"` is a
+fixed value. `"step"` and `"switch"` are synonyms of `"heaviside"`.
 
 As for all the `canonical*` functions, matching is case-insensitive and
 ignores spaces, underscores, and hyphens.
@@ -69,7 +74,7 @@ true
 ```
 """
 function canonicalSignalType(name::AbstractString)
-    canonical = _match(name, (_ELEMENTARY_TYPES..., _COMPOSITE_TYPES...))
+    canonical = _match(name, _SIGNAL_TYPES)
     isnothing(canonical) || return canonical
     for (type, synonyms) in pairs(_SIGNAL_TYPE_SYNONYMS)
         isnothing(_match(name, synonyms)) || return String(type)
@@ -140,7 +145,7 @@ function signalTypeNames(type::AbstractString)
 end
 
 _unknownSignalType(type::AbstractString) =
-    "Unknown signal type='$type'. Expected one of $(join((_ELEMENTARY_TYPES..., _COMPOSITE_TYPES...), ", "))."
+    "Unknown signal type='$type'. Expected one of $(join(_SIGNAL_TYPES, ", "))."
 
 """
     elementNames(kind::AbstractString) -> NamedTuple{(:required, :optional)}
@@ -153,7 +158,7 @@ any other `kind`. To check a list of names, use [`validateElements`](@ref).
 # Examples
 ```jldoctest
 julia> elementNames("linear")
-(required = ("signal_min", "signal_max"), optional = ("applies_to_dead", "type"))
+(required = ("signal_min", "signal_max"), optional = ("applies_to_dead", "type", "signal"))
 ```
 """
 function elementNames(kind::AbstractString)
@@ -167,9 +172,10 @@ end
 """
     signalTypes() -> Tuple{Vararg{String}}
 
-Return the canonical signal types: the elementary types, then the composite ones.
+Return the canonical signal types: the elementary types, then `"constant"`,
+then the composite ones.
 """
-signalTypes() = (_ELEMENTARY_TYPES..., _COMPOSITE_TYPES...)
+signalTypes() = _SIGNAL_TYPES
 
 """
     elementarySignalTypes() -> Tuple{Vararg{String}}
@@ -214,3 +220,19 @@ behaviorTypes() = _BEHAVIOR_TYPES
 Return the canonical directions of a signal or reference. The default is the first.
 """
 directions() = _DIRECTIONS
+
+"""
+    deadCellPolicies() -> Tuple{Vararg{String}}
+
+Return the canonical policies for dead cells; see [`deadCellRule`](@ref). The
+default is the first.
+"""
+deadCellPolicies() = _DEAD_CELL_POLICIES
+
+"""
+    canonicalDeadCellPolicy(name::AbstractString) -> Union{String,Nothing}
+
+Return `"drop"` or `"zero_response"` for the `dead_cells` attribute of a rules
+file, or `nothing` if it is not recognized.
+"""
+canonicalDeadCellPolicy(name::AbstractString) = _match(name, _DEAD_CELL_POLICIES)

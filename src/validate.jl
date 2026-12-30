@@ -1,4 +1,4 @@
-export ValidationIssue
+export ValidationIssue, ValidationReport
 export validateElements, validateHillParameters, validateLinearParameters, validateHeavisideParameters
 export validateResponseLimits, validateBehaviorEndpoints, throwOnError
 
@@ -20,6 +20,8 @@ from the severity it was reported with:
 | `:unrecognized` | an element whose name is not part of the grammar           |
 | `:no_signals`   | a behavior or mediator with neither branch of signals      |
 | `:no_effect`    | an element that is recognized but does nothing where it is |
+| `:unsupported`  | a feature outside the [`RuleProfile`](@ref) checked against |
+| `:unusual`      | a valid rule that is unlikely to be what was meant         |
 """
 struct ValidationIssue
     severity::Symbol
@@ -28,6 +30,36 @@ struct ValidationIssue
     kind::Symbol
 end
 ValidationIssue(severity::Symbol, where::AbstractString, message::AbstractString) = ValidationIssue(severity, where, message, :invalid)
+
+"""
+    ValidationReport(path::String, issues::Vector{ValidationIssue})
+
+The findings for one rules file, as returned by [`validateRulesFile`](@ref).
+`isvalid(report)` is `true` if no issue is an error, and `isempty(report)` if
+there are no issues at all. Showing a report lists the issues.
+"""
+struct ValidationReport
+    path::String
+    issues::Vector{ValidationIssue}
+end
+
+Base.isempty(r::ValidationReport) = isempty(r.issues)
+Base.isvalid(r::ValidationReport) = !any(i -> i.severity == :error, r.issues)
+
+function Base.show(io::IO, ::MIME"text/plain", r::ValidationReport)
+    println(io, "ValidationReport for $(r.path)")
+    if isempty(r.issues)
+        print(io, "  ✓ no issues found")
+        return
+    end
+    nerrors = count(i -> i.severity == :error, r.issues)
+    print(io, "  $nerrors error(s), $(length(r.issues) - nerrors) warning(s)")
+    for issue in r.issues
+        tag = issue.severity == :error ? "ERROR" : "WARN "
+        print(io, "\n  [$tag] ", isempty(issue.where) ? "" : "$(issue.where): ", issue.message)
+    end
+end
+Base.show(io::IO, r::ValidationReport) = show(io, MIME("text/plain"), r)
 
 """
     validateElements(kind::AbstractString, names; location::AbstractString="",
@@ -57,7 +89,7 @@ issues.
 julia> issues = validateElements("heaviside", ["treshold", "applies_to_dead"]);
 
 julia> foreach(issue -> println(issue.severity, " (", issue.kind, "): ", issue.message), issues)
-warning (unrecognized): unrecognized element <treshold> in a heaviside signal; expected one of threshold, applies_to_dead, type
+warning (unrecognized): unrecognized element <treshold> in a heaviside signal; expected one of threshold, applies_to_dead, type, signal
 error (missing): missing required <threshold> in a heaviside signal
 
 julia> only(validateElements("behavior", ["base_value"]; no_signals=:error)).severity

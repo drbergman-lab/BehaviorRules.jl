@@ -26,6 +26,11 @@ distance of the signal above the reference, or below it for a decreasing
 reference, and a half-max is measured from the reference in the same way. See
 [`referenceDifference`](@ref).
 
+A transformer can also take the value of another signal, such as an
+aggregator, in place of a raw signal, and a `constant` signal has a fixed
+value. See [`Reference`](@ref), [`ConstantSignal`](@ref), and the other types
+in [Rules as a tree](lib/tree.md).
+
 ## Aggregators
 
 An aggregator combines the responses `xᵢ` of several signals into one number.

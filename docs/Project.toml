@@ -1,6 +1,3 @@
 [deps]
 BehaviorRules = "c7809309-64f3-4698-bfc4-60f6a27be41f"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
-
-[sources]
-BehaviorRules = {path = "/Users/dbergman1/.julia/dev/BehaviorRules"}
