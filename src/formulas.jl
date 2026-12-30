@@ -1,4 +1,4 @@
-using Statistics: mean, median
+using Statistics: mean, median, middle
 
 export partialHillResponse, saturatingResponse, hillResponse
 export linearResponse, inverseRange, heavisideResponse, referenceDifference
@@ -186,9 +186,35 @@ _reduce(::Val{:min},               xs) = minimum(xs)
 _reduce(::Val{:max},               xs) = maximum(xs)
 _reduce(::Val{:mean},              xs) = mean(xs)
 _reduce(::Val{:median},            xs) = median(xs)
+_reduce(::Val{:median}, xs::NTuple{N,T}) where {N,T<:Real} = _tupleMedian(xs)
 _reduce(::Val{:geometric_mean},    xs) = prod(xs)^(1 / length(xs))
 _reduce(::Val{:first},             xs) = first(xs)
 _reduce(::Val{:custom},            xs) = throw(UnsupportedRuleError("custom aggregator: its formula is supplied by the simulator and cannot be evaluated here"))
+
+#=
+The median of a tuple without sorting it, so without allocating: the k-th
+smallest value is the one with fewer than k values below it and at least k
+at or below it. Quadratic in the number of values, which is the number of
+signals in one aggregator.
+=#
+function _tupleMedian(xs::NTuple{N,T}) where {N,T<:Real}
+    any(isnan, xs) && return float(first(xs)) * NaN
+    return middle(_kthSmallest(xs, (N + 1) ÷ 2), _kthSmallest(xs, N ÷ 2 + 1))
+end
+
+function _kthSmallest(xs::NTuple{N,T}, k::Int) where {N,T<:Real}
+    for x in xs
+        below = 0
+        equal = 0
+        for y in xs
+            below += y < x
+            equal += y == x
+        end
+        below < k <= below + equal && return x
+    end
+    return first(xs) #! not reached: some value has rank k
+end
+
 
 """
     mediateResponse(mediator, D::Real, U::Real, b_min::Real, b_base::Real, b_max::Real)

@@ -19,6 +19,9 @@ one definition of:
   `aggregateResponse`, `mediateResponse`, …);
 - rules as a tree of types (`Hill`, `Aggregator`, `Mediator`,
   `BehaviorRule`, …), with a reference evaluation (`evaluateRule`);
+- rules compiled for a simulator's inner loop (`bindRule`), with the
+  direction of each signal and the kind of each aggregator and mediator
+  resolved at compile time, and no allocation per evaluation;
 - the XML file format for rules (`readRules`, `writeRules`,
   `validateRulesFile`).
 

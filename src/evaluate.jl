@@ -2,8 +2,8 @@ export evaluateSignal, evaluateRule, rawSignalNames, MissingSignalError
 
 #=
 Evaluate a tree from the formulas. This is the reference meaning of a rule, for
-checks, plots, and tests. A simulator that evaluates a rule for every agent at
-every step builds its own representation from the tree instead.
+checks, plots, and tests. To evaluate a rule for every agent at every step,
+bind it first: see bound.jl.
 =#
 
 """

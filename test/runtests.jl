@@ -7,5 +7,6 @@ using Test
     include("./FormulaTests.jl")
     include("./TreeTests.jl")
     include("./EvaluateTests.jl")
+    include("./BoundTests.jl")
     include("./XMLTests.jl")
 end
