@@ -21,7 +21,7 @@ the parts that apply to dead cells, or `nothing` if none of it does:
 
 Return the rule that `rule` is for a dead cell: only the signals that apply to
 dead cells, or `nothing` if there are none, in which case the rule does not act
-on a dead cell.
+on a dead cell. The behavior then keeps its current value, as in PhysiCell.
 
 A [`RawSignal`](@ref) applies to dead cells if its `applies_to_dead` is set, a
 [`ConstantSignal`](@ref) always applies, and a transformer applies if its input
