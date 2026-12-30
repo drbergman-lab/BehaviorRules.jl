@@ -83,6 +83,9 @@ transformed:
 </signal>
 ```
 
+An `aggregator` signal with no signals is left out with a warning, as is a
+transformer of one.
+
 A signal with a `name` may have `<applies_to_dead>`, which is `0`, `1`,
 `false`, or `true`, and `false` if omitted.
 

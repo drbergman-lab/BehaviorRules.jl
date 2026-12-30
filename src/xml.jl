@@ -50,7 +50,8 @@ Warnings are logged. Two findings are warnings by default and errors on
 request, as in [`validateElements`](@ref):
 
 - `unrecognized`: an element that is not part of the format. It is skipped.
-- `no_signals`: a behavior or mediator with no signals.
+- `no_signals`: a behavior or mediator with no signals, which holds its base
+  value, or an aggregator with no signals used as an input, which is left out.
 
 `default_dead_cells` is the policy of a file that has no `dead_cells`
 attribute. To get the findings as a report instead of an exception, use
@@ -220,10 +221,15 @@ end
 
 function _readAggregator(r::_Reader, e::XMLElement, location::AbstractString)
     kind = _childText(e, "aggregator", first(aggregators()))
-    inputs = AbstractSignal[_readSignal(r, child, location) for child in get_elements_by_tagname(e, "signal")]
+    inputs = AbstractSignal[]
+    for child in get_elements_by_tagname(e, "signal")
+        input = _readSignal(r, child, location)
+        isnothing(input) || push!(inputs, input)
+    end
     return Aggregator(kind, inputs)
 end
 
+# One <signal>, or nothing for an aggregator with no signals and whatever only transforms one.
 function _readSignal(r::_Reader, e::XMLElement, outer::AbstractString)
     raw_type = something(attribute(e, "type"), first(elementarySignalTypes()))
     type = canonicalSignalType(raw_type)
@@ -237,12 +243,16 @@ function _readSignal(r::_Reader, e::XMLElement, outer::AbstractString)
     elseif type == "aggregator"
         isnothing(find_element(e, "max_response")) ||
             _issue!(r, :warning, location, "<max_response> has no effect in an aggregator that is an input", :no_effect)
-        return _readAggregator(r, e, location)
+        aggregator = _readAggregator(r, e, location)
+        isempty(aggregator.inputs) || return aggregator
+        _issue!(r, r.no_signals, location, "an aggregator with no signals is left out", :no_signals)
+        return nothing
     elseif type == "constant"
         return ConstantSignal(_requiredFloat(e, "value"))
     end
 
     input = _readInput(r, e, signal_name, location)
+    isnothing(input) && return nothing
     reference = type in _HAS_REFERENCE ? find_element(e, "reference") : nothing
     if !isnothing(reference)
         for child in child_elements(reference)

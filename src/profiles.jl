@@ -61,7 +61,8 @@ Errors: anything outside the profile (`kind` `:unsupported`), a cell type or a
 behavior that appears twice, and a mediator used as an input without a
 `base_value`.
 
-Warnings: a rule with no signals, which holds its base value, and an
+Warnings: a rule with no signals, which holds its base value, an aggregator
+with no signals used as an input, which counts as `0`, and an
 accumulator or attenuator whose rates look unintended, such as no
 `behavior_saturation` or a positive base rate.
 
@@ -142,6 +143,7 @@ end
 
 function _checkSignal!(issues, s::Aggregator, profile::RuleProfile, location)
     profile.nesting || push!(issues, _unsupported(profile, location, "an aggregator as an input"))
+    isempty(s.inputs) && push!(issues, ValidationIssue(:warning, location, "an aggregator with no signals is an input and counts as 0", :no_signals))
     return _checkAggregator!(issues, s, profile, location)
 end
 

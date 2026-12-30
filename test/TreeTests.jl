@@ -53,6 +53,9 @@ end
     duplicated = Rules([BehaviorRuleset("c", [plain, plain]), BehaviorRuleset("c", BehaviorRule[])])
     @test count(i -> i.severity == :error, validateRules(duplicated)) == 2
 
+    hollow = BehaviorRule("b", Mediator(; increasing=Branch(["x", Aggregator()]), base_value=1.0))
+    @test kinds(validateRules(hollow)) == [(:warning, :no_signals)]
+
     #! a mediator as an input needs its own base value
     nested(base) = BehaviorRule("b", Mediator(; increasing=Branch([Mediator(; increasing=Branch(["x"]), base_value=base)]), base_value=1.0))
     @test isempty(validateRules(nested(0.5)))

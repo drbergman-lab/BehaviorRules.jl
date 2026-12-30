@@ -92,6 +92,12 @@ end
     @test_throws ArgumentError _read(empty; no_signals=:error)
     @test_throws ArgumentError _read(empty; no_signals=:fatal)
 
+    #! an aggregator with no signals is left out, with whatever only transforms one
+    hollow = _signalXML("""<signal type="aggregator"/><signal type="linear"><signal_min>0</signal_min><signal_max>1</signal_max><signal type="aggregator"/></signal><signal name="x" type="identity"/>""")
+    @test kinds(_report(hollow)) == [(:warning, :no_signals), (:warning, :no_signals)]
+    @test kinds(_report(hollow; no_signals=:error)) == [(:error, :no_signals), (:error, :no_signals)]
+    @test (@test_logs (:warn, r"left out") (:warn, r"left out") _read(hollow)) == _read(_signalXML("""<signal name="x" type="identity"/>"""))
+
     #! a bad rule is reported and the others are still read
     two = _rulesXML("""<behavior name="bad"><increasing_signals><signal name="x" type="hill"><hill_power>2</hill_power></signal></increasing_signals></behavior>
                        <behavior name="good"><increasing_signals><signal name="x" type="identity"/></increasing_signals></behavior>""")
