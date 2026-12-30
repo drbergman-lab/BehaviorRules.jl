@@ -89,4 +89,7 @@ end
     @test [ruleset.cell_type for ruleset in rules] == ["a", "b"]
     @test eltype(rules) == BehaviorRuleset
     @test collect(keys(rules)) == [1, 2]
+    @test rules[begin] === rules[1] && firstindex(rules) == 1 && lastindex(rules) == 2
+    @test first(iterate(rules)) === rules[1] && isnothing(iterate(rules, 3))
+    @test rules[1:2] == rules.rulesets
 end

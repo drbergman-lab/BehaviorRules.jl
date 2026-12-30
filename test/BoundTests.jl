@@ -127,6 +127,8 @@ end
     @test_throws MissingSignalError bindRule(rule, name -> name == "oxygen" ? (cell -> cell.oxygen) : nothing)
     @test isnothing(bindRule(nothing, cellAccessor))
     @test sprint(show, bindRule(rule, cellAccessor)) == "BoundRule(\"b\", :setter, 2 raw signals)"
+    @test repr("text/plain", bindRule(rule, cellAccessor)) == "BoundRule(\"b\", :setter, 2 raw signals)"
+    @test isnothing(bindRule(nothing, cellAccessor; custom_aggregator=sum))
     #! any context: here a named tuple, and a dictionary
     @test evaluateRule(bindRule(rule, name -> (values -> values[name])), _CELL_VALUES; base=1.0) ≈ evaluateRule(rule, _CELL_VALUES; base=1.0)
 end
