@@ -90,13 +90,13 @@ julia> linearResponse(Val(:decreasing), 12.5, 10.0, 20.0, inverseRange(10.0, 20.
 0.75
 ```
 """
-# The keyword methods pick a direction at run time; the Val methods hold the formulas.
-# No branch on the signal: clamp compiles to selects, so a loop over signals stays fast.
 @inline function linearResponse(signal::Real, signal_min::Real, signal_max::Real; increasing::Bool=true)
     inverse_range = inverseRange(signal_min, signal_max)
     return increasing ? linearResponse(Val(:increasing), signal, signal_min, signal_max, inverse_range) :
                         linearResponse(Val(:decreasing), signal, signal_min, signal_max, inverse_range)
 end
+# The keyword methods pick a direction at run time; the Val methods hold the formulas.
+# No branch on the signal: clamp compiles to selects, so a loop over signals stays fast.
 @inline linearResponse(direction::Val, signal::Real, signal_min::Real, signal_max::Real) =
     linearResponse(direction, signal, signal_min, signal_max, inverseRange(signal_min, signal_max))
 @inline linearResponse(::Increasing, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real) =
