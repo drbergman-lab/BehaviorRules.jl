@@ -3,6 +3,7 @@ using BehaviorRules, Test
 @testset "tree constructors" begin
     @test Hill("oxygen", 10, 2).input == RawSignal("oxygen", false)
     @test Linear("x", 0, 1; increasing=false).increasing == false
+    @test Linear("x", 2, 6).inverse_range === inverseRange(2, 6) === 0.25
     @test Reference("x", 2).increasing
     @test_throws ArgumentError RawSignal(" ")
     @test_throws ArgumentError ConstantSignal(NaN)

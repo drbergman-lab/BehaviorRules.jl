@@ -119,15 +119,19 @@ Hill(input::AbstractString, half_max::Real, hill_power::Real) = Hill(_signal(inp
 The `linear` transformer of `input`: [`linearResponse`](@ref), which goes from
 `0` at `signal_min` to `1` at `signal_max`, or from `1` to `0` if not
 `increasing`.
+
+The field `inverse_range` is [`inverseRange`](@ref)`(signal_min, signal_max)`,
+computed once here so that evaluating the signal multiplies instead of divides.
 """
 struct Linear <: AbstractSignal
     input::AbstractSignal
     signal_min::Float64
     signal_max::Float64
+    inverse_range::Float64
     increasing::Bool
     function Linear(input::AbstractSignal, signal_min::Real, signal_max::Real, increasing::Bool)
         throwOnError(validateLinearParameters(signal_min, signal_max))
-        return new(input, signal_min, signal_max, increasing)
+        return new(input, signal_min, signal_max, inverseRange(signal_min, signal_max), increasing)
     end
 end
 Linear(input, signal_min::Real, signal_max::Real; increasing::Bool=true) = Linear(_signal(input), signal_min, signal_max, increasing)

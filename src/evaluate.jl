@@ -45,7 +45,11 @@ evaluateSignal(s::ConstantSignal, values) = s.value
 evaluateSignal(s::Reference, values) = referenceDifference(evaluateSignal(s.input, values), s.value; increasing=s.increasing)
 evaluateSignal(s::PartialHill, values) = partialHillResponse(evaluateSignal(s.input, values), s.half_max, s.hill_power)
 evaluateSignal(s::Hill, values) = hillResponse(evaluateSignal(s.input, values), s.half_max, s.hill_power)
-evaluateSignal(s::Linear, values) = linearResponse(evaluateSignal(s.input, values), s.signal_min, s.signal_max; increasing=s.increasing)
+evaluateSignal(s::Linear, values) = _linear(s, evaluateSignal(s.input, values))
+
+# The direction is a field, so pick between the two methods that hold the formulas.
+_linear(s::Linear, x::Real) = s.increasing ? linearResponse(Val(:increasing), x, s.signal_min, s.signal_max, s.inverse_range) :
+                                             linearResponse(Val(:decreasing), x, s.signal_min, s.signal_max, s.inverse_range)
 evaluateSignal(s::Heaviside, values) = heavisideResponse(evaluateSignal(s.input, values), s.threshold; increasing=s.increasing)
 evaluateSignal(s::Aggregator, values) = float(aggregateResponse(Val(s.kind), Float64[evaluateSignal(input, values) for input in s.inputs]))
 evaluateSignal(s::Mediator, values) = _mediate(s, values, s.base_value)
