@@ -1,7 +1,7 @@
 using Statistics: mean, median
 
 export partialHillResponse, saturatingResponse, hillResponse
-export linearResponse, heavisideResponse, referenceDifference
+export linearResponse, inverseRange, heavisideResponse, referenceDifference
 export aggregateResponse, mediateResponse
 
 #=
@@ -52,38 +52,92 @@ the partial Hill response is too large to represent.
 @inline hillResponse(signal::Real, half_max::Real, hill_power::Real) =
     saturatingResponse(partialHillResponse(signal, half_max, hill_power))
 
+const Increasing = Val{:increasing}
+const Decreasing = Val{:decreasing}
+
+"""
+    inverseRange(signal_min::Real, signal_max::Real)
+
+Return `1 / (signal_max - signal_min)`, the factor a `linear` transformer
+multiplies by. A program that evaluates the same signal many times can compute
+it once and pass it to [`linearResponse`](@ref).
+"""
+@inline inverseRange(signal_min::Real, signal_max::Real) = inv(float(signal_max - signal_min))
+
 """
     linearResponse(signal::Real, signal_min::Real, signal_max::Real; increasing::Bool=true)
+    linearResponse(direction::Val, signal::Real, signal_min::Real, signal_max::Real)
+    linearResponse(direction::Val, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real)
 
 Return the `linear` transformer for `signal_min < signal_max`: it goes from
-`0` at `signal_min` to `1` at `signal_max` (from `1` to `0` if not
-`increasing`) and is constant outside that range.
+`0` at `signal_min` to `1` at `signal_max` (from `1` to `0` if decreasing) and
+is constant outside that range. The response is exactly `0` and `1` at the
+ends of the range.
+
+`direction` is `Val(:increasing)` or `Val(:decreasing)`, which selects the
+formula at compile time. `inverse_range` is
+[`inverseRange`](@ref)`(signal_min, signal_max)`. Every method gives the same
+result: those without `inverse_range` compute it and call the one with it.
+
+# Examples
+```jldoctest
+julia> linearResponse(12.5, 10.0, 20.0)
+0.25
+
+julia> linearResponse(Val(:decreasing), 12.5, 10.0, 20.0, inverseRange(10.0, 20.0))
+0.75
+```
 """
-@inline function linearResponse(signal::Real, signal_min::Real, signal_max::Real; increasing::Bool=true)
-    difference = increasing ? signal - signal_min : signal_max - signal
-    return clamp(difference / (signal_max - signal_min), 0.0, 1.0)
+@inline linearResponse(signal::Real, signal_min::Real, signal_max::Real; increasing::Bool=true) =
+    _linearResponse(increasing, signal, signal_min, signal_max, inverseRange(signal_min, signal_max))
+@inline linearResponse(direction::Val, signal::Real, signal_min::Real, signal_max::Real) =
+    linearResponse(direction, signal, signal_min, signal_max, inverseRange(signal_min, signal_max))
+@inline linearResponse(::Increasing, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real) =
+    _linearResponse(true, signal, signal_min, signal_max, inverse_range)
+@inline linearResponse(::Decreasing, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real) =
+    _linearResponse(false, signal, signal_min, signal_max, inverse_range)
+
+# the comparison makes the response exactly 1 at the far end, where the product can be one ulp below it
+@inline function _linearResponse(increasing::Bool, signal::Real, signal_min::Real, signal_max::Real, inverse_range::Real)
+    if increasing
+        return signal >= signal_max ? 1.0 : clamp((signal - signal_min) * inverse_range, 0.0, 1.0)
+    else
+        return signal <= signal_min ? 1.0 : clamp((signal_max - signal) * inverse_range, 0.0, 1.0)
+    end
 end
 
 """
     heavisideResponse(signal::Real, threshold::Real; increasing::Bool=true)
+    heavisideResponse(direction::Val, signal::Real, threshold::Real)
 
 Return the `heaviside` transformer: `1` if `signal` is at or above `threshold`
-(at or below it if not `increasing`), otherwise `0`. The response at the
-threshold is `1` in both directions. A `NaN` signal gives `0`.
+(at or below it if decreasing), otherwise `0`. The response at the threshold
+is `1` in both directions. A `NaN` signal gives `0`.
+
+`direction` is `Val(:increasing)` or `Val(:decreasing)`, which selects the
+formula at compile time.
 """
 @inline heavisideResponse(signal::Real, threshold::Real; increasing::Bool=true) =
     (increasing ? signal >= threshold : signal <= threshold) ? 1.0 : 0.0
+@inline heavisideResponse(::Increasing, signal::Real, threshold::Real) = signal >= threshold ? 1.0 : 0.0
+@inline heavisideResponse(::Decreasing, signal::Real, threshold::Real) = signal <= threshold ? 1.0 : 0.0
 
 """
     referenceDifference(signal::Real, reference::Real; increasing::Bool=true)
+    referenceDifference(direction::Val, signal::Real, reference::Real)
 
-Return the distance of `signal` above `reference` (below it if not
-`increasing`), or `0` if it is on the other side. This is what a signal with a
-`<reference>` passes to its transformer. A Hill half-max is measured from the
-reference in the same way.
+Return the distance of `signal` above `reference` (below it if decreasing), or
+`0` if it is on the other side. This is what a signal measured from a
+reference value passes to its transformer. A Hill half-max is measured from
+the reference in the same way.
+
+`direction` is `Val(:increasing)` or `Val(:decreasing)`, which selects the
+formula at compile time.
 """
 @inline referenceDifference(signal::Real, reference::Real; increasing::Bool=true) =
     max(increasing ? signal - reference : reference - signal, 0.0)
+@inline referenceDifference(::Increasing, signal::Real, reference::Real) = max(signal - reference, 0.0)
+@inline referenceDifference(::Decreasing, signal::Real, reference::Real) = max(reference - signal, 0.0)
 
 """
     aggregateResponse(aggregator, xs)

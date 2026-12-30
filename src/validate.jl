@@ -89,12 +89,17 @@ _isPositiveFinite(x::Real) = x > 0 && isfinite(x)
 """
     validateLinearParameters(signal_min::Real, signal_max::Real; location::AbstractString="") -> Vector{ValidationIssue}
 
-Check the parameters of a `linear` signal: both are finite and `signal_min`
-is less than `signal_max`.
+Check the parameters of a `linear` signal: both are finite, `signal_min` is
+less than `signal_max`, and [`inverseRange`](@ref) of them is finite and
+positive, which fails only when the two are too close together or too far
+apart to represent.
 """
 function validateLinearParameters(signal_min::Real, signal_max::Real; location::AbstractString="")
-    isfinite(signal_min) && isfinite(signal_max) && signal_min < signal_max && return ValidationIssue[]
-    return [ValidationIssue(:error, location, "<signal_min> must be less than <signal_max> and both must be finite, got signal_min=$signal_min and signal_max=$signal_max")]
+    if !(isfinite(signal_min) && isfinite(signal_max) && signal_min < signal_max)
+        return [ValidationIssue(:error, location, "<signal_min> must be less than <signal_max> and both must be finite, got signal_min=$signal_min and signal_max=$signal_max")]
+    end
+    _isPositiveFinite(inverseRange(signal_min, signal_max)) && return ValidationIssue[]
+    return [ValidationIssue(:error, location, "the range from <signal_min> to <signal_max> is too small or too large to represent, got signal_min=$signal_min and signal_max=$signal_max")]
 end
 
 """

@@ -38,14 +38,43 @@ end
     @test linearResponse.((5.0, 10.0, 12.5, 20.0, 25.0), 10.0, 20.0) == (0.0, 0.0, 0.25, 1.0, 1.0)
     @test linearResponse.((5.0, 10.0, 12.5, 20.0, 25.0), 10.0, 20.0; increasing=false) == (1.0, 1.0, 0.75, 0.0, 0.0)
     @test linearResponse(Inf, 10.0, 20.0) == 1.0
+    @test isnan(linearResponse(NaN, 10.0, 20.0))
     @test heavisideResponse.((0.9, 1.0, 1.1), 1.0) == (0.0, 1.0, 1.0)
     @test heavisideResponse.((0.9, 1.0, 1.1), 1.0; increasing=false) == (1.0, 1.0, 0.0)
     @test heavisideResponse(NaN, 1.0) == heavisideResponse(NaN, 1.0; increasing=false) == 0.0
 end
 
+@testset "linear response with a stored inverse range" begin
+    @test inverseRange(10.0, 20.0) == 0.1
+    @test inverseRange(1, 3) === 0.5
+    # every method gives the same bits, and the ends of the range are exact
+    for (lo, hi) in ((10.0, 20.0), (0.0, 3.0), (-7.3, 0.1), (1e-3, 1e5), (0.1, 0.7), (1, 4))
+        inverse_range = inverseRange(lo, hi)
+        for (direction, increasing) in ((Val(:increasing), true), (Val(:decreasing), false))
+            for s in (lo - 1, lo, lo + (hi - lo) / 3, (lo + hi) / 2, prevfloat(float(hi)), hi, hi + 1, -Inf, Inf)
+                r = linearResponse(direction, s, lo, hi, inverse_range)
+                @test r === linearResponse(direction, s, lo, hi) === linearResponse(s, lo, hi; increasing=increasing)
+                @test 0 <= r <= 1
+            end
+            @test linearResponse(direction, increasing ? hi : lo, lo, hi, inverse_range) === 1.0
+            @test linearResponse(direction, increasing ? lo : hi, lo, hi, inverse_range) === 0.0
+        end
+    end
+    @test_throws MethodError linearResponse(Val(:sideways), 1.0, 0.0, 2.0)
+end
+
 @testset "referenceDifference" begin
     @test referenceDifference.((1.0, 2.0, 5.0), 2.0) == (0.0, 0.0, 3.0)
     @test referenceDifference.((1.0, 2.0, 5.0), 2.0; increasing=false) == (1.0, 0.0, 0.0)
+end
+
+@testset "direction by dispatch" begin
+    for (direction, increasing) in ((Val(:increasing), true), (Val(:decreasing), false)), s in (0.9, 1.0, 1.1, NaN, Inf, -Inf)
+        @test heavisideResponse(direction, s, 1.0) === heavisideResponse(s, 1.0; increasing=increasing)
+        @test referenceDifference(direction, s, 1.0) === referenceDifference(s, 1.0; increasing=increasing)
+    end
+    @test_throws MethodError heavisideResponse(Val(:sideways), 1.0, 0.0)
+    @test_throws MethodError referenceDifference(Val(:sideways), 1.0, 0.0)
 end
 
 @testset "aggregateResponse" begin
@@ -77,7 +106,9 @@ end
 # top-level functions, so that the measurement does not include boxing a result held in an untyped local
 _aggregate(xs) = aggregateResponse(Val(:multivariate_hill), xs)
 _mediate(D, U) = mediateResponse(Val(:decreasing_dominant), D, U, 0.0, 1.0, 5.0)
+_linear(s, inverse_range) = linearResponse(Val(:decreasing), s, 10.0, 20.0, inverse_range)
 _aggregateAllocations(xs) = @allocated _aggregate(xs)
+_linearAllocations(s, inverse_range) = @allocated _linear(s, inverse_range)
 _mediateAllocations(D, U) = @allocated _mediate(D, U)
 
 @testset "formulas do not allocate" begin
@@ -85,4 +116,6 @@ _mediateAllocations(D, U) = @allocated _mediate(D, U)
     _aggregateAllocations(xs); _mediateAllocations(0.5, 0.25)
     @test _aggregateAllocations(xs) == 0
     @test _mediateAllocations(0.5, 0.25) == 0
+    _linearAllocations(12.5, 0.1)
+    @test _linearAllocations(12.5, 0.1) == 0
 end

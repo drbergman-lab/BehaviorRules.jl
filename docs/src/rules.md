@@ -16,7 +16,9 @@ A transformer turns a signal `s` into a response.
 | `identity`     | none                            | s                                          |                                 |
 
 `linear` and `heaviside` have a direction, `increasing` (the default) or
-`decreasing`. `step` and `switch` are other names for `heaviside`.
+`decreasing`. In the functions, give the direction as `Val(:increasing)`
+or `Val(:decreasing)` to select the formula at compile time, or as the
+`increasing` keyword. `step` and `switch` are other names for `heaviside`.
 
 A `partial_hill`, `hill`, or `identity` signal can be measured from a
 reference value instead of from zero. The transformer then acts on the

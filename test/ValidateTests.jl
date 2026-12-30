@@ -39,6 +39,9 @@ end
     for (lo, hi) in ((2, 2), (3, 2), (NaN, 2), (1, Inf))
         @test iserror(validateLinearParameters(lo, hi))
     end
+    for (lo, hi) in ((0.0, 5e-324), (-1e308, 1e308))   # inverse range is Inf, or the range overflows
+        @test iserror(validateLinearParameters(lo, hi))
+    end
     @test isok(validateHeavisideParameters(-3))
     @test iserror(validateHeavisideParameters(NaN))
     @test only(validateHeavisideParameters(Inf; location="here")).where == "here"
