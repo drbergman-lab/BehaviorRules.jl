@@ -1,5 +1,5 @@
 export AbstractSignal, RawSignal, ConstantSignal, Reference
-export PartialHill, Hill, Linear, Heaviside
+export PartialHill, Hill, Linear, Heaviside, halfMax
 export Aggregator, Branch, Mediator
 export BehaviorRule, BehaviorRuleset, Rules
 
@@ -112,6 +112,30 @@ struct Hill <: AbstractSignal
     end
 end
 Hill(input::AbstractString, half_max::Real, hill_power::Real) = Hill(_signal(input), half_max, hill_power)
+
+"""
+    halfMax(signal::Union{PartialHill,Hill}) -> Float64
+
+Return the half-max of `signal` as a value of what is measured. Without a
+reference that is the field `half_max`. For a transformer of a
+[`Reference`](@ref), whose `half_max` is a distance from the reference, it is
+the value at that distance: `halfMax(Hill(Reference("oxygen", 5), 10, 2))` is
+`15`. This is the `<half_max>` of the signal in a file.
+
+Adding the reference back can be one unit in the last place off the number a
+file first had, so the result is the shortest number that gives the same
+distance.
+"""
+function halfMax(s::Union{PartialHill,Hill})
+    reference = s.input
+    reference isa Reference || return s.half_max
+    half_max = reference.increasing ? reference.value + s.half_max : reference.value - s.half_max
+    for digits in 1:17
+        candidate = round(half_max; sigdigits=digits)
+        referenceDifference(candidate, reference.value; increasing=reference.increasing) == s.half_max && return candidate
+    end
+    return half_max
+end
 
 """
     Linear(input, signal_min::Real, signal_max::Real; increasing::Bool=true)

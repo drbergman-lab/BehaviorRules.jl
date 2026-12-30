@@ -457,7 +457,7 @@ function _fill!(e::XMLElement, s::Union{PartialHill,Hill})
     reference = s.input isa Reference ? s.input : nothing
     input = isnothing(reference) ? s.input : reference.input
     _start!(e, input, _signalType(s))
-    _child!(e, "half_max", isnothing(reference) ? s.half_max : _fileHalfMax(s.half_max, reference))
+    _child!(e, "half_max", halfMax(s))
     _child!(e, "hill_power", s.hill_power)
     isnothing(reference) || _writeReference!(e, reference)
     _writeInput!(e, input)
@@ -492,19 +492,4 @@ end
 function _fill!(e::XMLElement, s::Mediator)
     set_attribute(e, "type", "mediator")
     _writeMediator!(e, s)
-end
-
-#=
-The half-max to write for a Hill signal with a reference: the value of the
-signal at which the response is half. The tree holds its distance from the
-reference, and adding the reference back can be one ulp off the number the
-file first had, so take the shortest number that reads back as the same tree.
-=#
-function _fileHalfMax(distance::Float64, reference::Reference)
-    half_max = reference.increasing ? reference.value + distance : reference.value - distance
-    for digits in 1:17
-        candidate = round(half_max; sigdigits=digits)
-        referenceDifference(candidate, reference.value; increasing=reference.increasing) == distance && return candidate
-    end
-    return half_max
 end

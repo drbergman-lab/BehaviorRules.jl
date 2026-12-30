@@ -4,6 +4,9 @@ using BehaviorRules, Test
     @test Hill("oxygen", 10, 2).input == RawSignal("oxygen", false)
     @test Linear("x", 0, 1; increasing=false).increasing == false
     @test Linear("x", 2, 6).inverse_range === inverseRange(2, 6) === 0.25
+    @test halfMax(Hill("x", 3, 2)) == 3.0
+    @test halfMax(Hill(Reference("x", 0.1), 0.3 - 0.1, 2)) == 0.3
+    @test halfMax(PartialHill(Reference("x", 5; increasing=false), 2, 1)) == 3.0
     @test Reference("x", 2).increasing
     @test_throws ArgumentError RawSignal(" ")
     @test_throws ArgumentError ConstantSignal(NaN)
