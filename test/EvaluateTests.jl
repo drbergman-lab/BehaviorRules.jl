@@ -83,5 +83,10 @@ end
     @test length(kept) == 5
     @test kept[2] == Linear(Aggregator([ConstantSignal(0)]), 0, 1)
     @test deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([dead("d")]))), :drop).mediator.increasing.aggregator.inputs == [dead("d")]
+    #! every transformer is rebuilt around what is left of its input
+    mixed = Aggregator([RawSignal("a", false), RawSignal("d", true)]; kind=:sum)
+    left = Aggregator([RawSignal("d", true)]; kind=:sum)
+    wrap(inner) = AbstractSignal[Reference(inner, 1), PartialHill(inner, 1, 2), Hill(inner, 1, 2), Linear(inner, 0, 1), Heaviside(inner, 1)]
+    @test inputs(deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch(wrap(mixed)))), :drop), :increasing) == wrap(left)
     @test_throws ArgumentError deadCellRule(rule, :bogus)
 end
