@@ -306,6 +306,9 @@ All the rules of a model: one [`BehaviorRuleset`](@ref) per cell type, and the
 policy for dead cells, `:drop` or `:zero_response`, which
 [`deadCellRule`](@ref) explains. This is what [`readRules`](@ref) returns and
 [`writeRules`](@ref) takes.
+
+A `Rules` can be used as the list of its rulesets: `length(rules)`, `rules[1]`,
+and `for ruleset in rules` all work.
 """
 struct Rules
     rulesets::Vector{BehaviorRuleset}
@@ -315,6 +318,14 @@ struct Rules
     end
 end
 Rules(rulesets::AbstractVector=BehaviorRuleset[]; dead_cells::Union{Symbol,AbstractString}=first(deadCellPolicies())) = Rules(rulesets, dead_cells)
+
+Base.length(rules::Rules) = length(rules.rulesets)
+Base.eltype(::Type{Rules}) = BehaviorRuleset
+Base.iterate(rules::Rules, state...) = iterate(rules.rulesets, state...)
+Base.getindex(rules::Rules, i) = rules.rulesets[i]
+Base.firstindex(rules::Rules) = firstindex(rules.rulesets)
+Base.lastindex(rules::Rules) = lastindex(rules.rulesets)
+Base.keys(rules::Rules) = keys(rules.rulesets)
 
 const _Node = Union{RawSignal,ConstantSignal,Reference,PartialHill,Hill,Linear,Heaviside,Aggregator,Branch,Mediator,
                     BehaviorRule,BehaviorRuleset,Rules}

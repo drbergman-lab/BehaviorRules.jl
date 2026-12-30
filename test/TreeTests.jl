@@ -81,3 +81,12 @@ end
     @test kinds(validateRules(rate)) == fill((:warning, :unusual), 3)
     @test kinds(validateRules(BehaviorRule("b", Mediator(; increasing=Branch(["y"], 0.5)); type=:attenuator, behavior_saturation=0))) == [(:warning, :unusual)]
 end
+
+@testset "Rules as the list of its rulesets" begin
+    rules = Rules([BehaviorRuleset("a"), BehaviorRuleset("b")])
+    @test length(rules) == 2
+    @test rules[1].cell_type == "a" && rules[end].cell_type == "b"
+    @test [ruleset.cell_type for ruleset in rules] == ["a", "b"]
+    @test eltype(rules) == BehaviorRuleset
+    @test collect(keys(rules)) == [1, 2]
+end
