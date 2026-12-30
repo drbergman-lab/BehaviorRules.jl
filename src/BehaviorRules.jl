@@ -11,18 +11,21 @@ include("errors.jl")
 include("names.jl")
 include("validate.jl")
 include("formulas.jl")
-include("tree.jl")
-include("evaluate.jl")
 #=
-Every shape of rule is its own type. Evaluation is compiled for each one, which
-is what makes it fast. The code from here on reads, checks, rewrites, and
-writes rules of any shape and gains nothing from that, so it is compiled once.
+Every shape of rule is its own type (see signals.jl). Only evaluation gains
+from that, so only evaluate.jl is compiled for each shape. The files between
+`@nospecialize` and `@specialize` make, read, check, rewrite, and write rules
+of any shape, and are compiled once.
 =#
 @nospecialize
+include("signals.jl")
+include("rules.jl")
+include("tree_support.jl")
 include("bind.jl")
 include("dead_cells.jl")
 include("profiles.jl")
 include("xml.jl")
 @specialize
+include("evaluate.jl")
 
 end

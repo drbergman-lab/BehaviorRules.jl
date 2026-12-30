@@ -17,5 +17,5 @@ agent of a simulation, see [Evaluating rules in a simulator](simulator.md).
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["tree.jl", "evaluate.jl", "dead_cells.jl"]
+Pages = ["signals.jl", "rules.jl", "evaluate.jl", "dead_cells.jl"]
 ```

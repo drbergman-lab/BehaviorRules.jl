@@ -1,9 +1,9 @@
-export evaluateSignal, evaluateRule, MissingSignalError
+export evaluateSignal, evaluateRule
 
 #=
 Evaluate a rule from the formulas. There is one evaluator. The direction of
 each signal, the kind of each aggregator and mediator, and the type of every
-input are type parameters (see tree.jl), so Julia compiles one method for a
+input are type parameters (see signals.jl), so Julia compiles one method for a
 whole rule with the formulas already chosen: no dispatch at run time and no
 allocation.
 
@@ -13,18 +13,6 @@ has no readers, and its raw signals are looked up by name in what it is given
 tests. A simulator calls `bindRule` (bind.jl) once to put its own reader in
 each raw signal, and then evaluates the rule for every agent at every step.
 =#
-
-"""
-    MissingSignalError(name::String)
-
-Thrown by [`evaluateSignal`](@ref) and [`evaluateRule`](@ref) when the values
-they are given do not include the raw signal `name`, and by [`bindRule`](@ref)
-when there is no reader for it.
-"""
-struct MissingSignalError <: Exception
-    name::String
-end
-Base.showerror(io::IO, e::MissingSignalError) = print(io, "MissingSignalError: no value supplied for signal '", e.name, "'")
 
 _rawValue(values::AbstractDict, name::String) = haskey(values, name) ? Float64(values[name]) : throw(MissingSignalError(name))
 _rawValue(values, name::String) = Float64(values(name))
