@@ -23,10 +23,10 @@ using BehaviorRules, Test
     @test_throws ArgumentError Reference("x", NaN)
 
     #! closed sets are stored as canonical Symbols, whatever the spelling
-    @test kind(Aggregator(["x"]; kind="Geometric Mean")) === :geometric_mean
-    @test kind(Aggregator()) === :multivariate_hill
-    @test kind(Mediator(; kind="increasing dominant")) === :increasing_dominant
-    @test kind(Mediator()) === :decreasing_dominant
+    @test aggregatorType(Aggregator(["x"]; kind="Geometric Mean")) === :geometric_mean
+    @test aggregatorType(Aggregator()) === :multivariate_hill
+    @test mediatorType(Mediator(; kind="increasing dominant")) === :increasing_dominant
+    @test mediatorType(Mediator()) === :decreasing_dominant
     @test ruleType(BehaviorRule("b", Mediator(); type="Accumulator")) === :accumulator
     @test Rules().dead_cells === :drop
     @test Rules(BehaviorRuleset[]; dead_cells="Zero Response").dead_cells === :zero_response

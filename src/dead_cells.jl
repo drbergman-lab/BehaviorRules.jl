@@ -97,13 +97,13 @@ function _dead(s::Aggregator, zero_response::Bool)
         end
     end
     isempty(inputs) && !zero_response && return nothing
-    return Aggregator(kind(s), inputs, s.custom)
+    return Aggregator(aggregatorType(s), inputs, s.custom)
 end
 
 function _dead(s::Mediator, zero_response::Bool)
     decreasing = _dead(s.decreasing.aggregator, zero_response)
     increasing = _dead(s.increasing.aggregator, zero_response)
     isnothing(decreasing) && isnothing(increasing) && return nothing
-    branch(aggregator, old) = Branch(something(aggregator, Aggregator(kind(old.aggregator), (), old.aggregator.custom)), old.max_response)
-    return Mediator(kind(s), branch(decreasing, s.decreasing), branch(increasing, s.increasing), s.base_value, s.custom)
+    branch(aggregator, old) = Branch(something(aggregator, Aggregator(aggregatorType(old.aggregator), (), old.aggregator.custom)), old.max_response)
+    return Mediator(mediatorType(s), branch(decreasing, s.decreasing), branch(increasing, s.increasing), s.base_value, s.custom)
 end

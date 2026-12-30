@@ -44,8 +44,9 @@ decides which formula runs, in place of a field:
 Because the inputs are parameters too, a whole rule is one concrete type, and
 evaluate.jl compiles to straight-line code for it with no decisions left to
 make for each cell. To read a parameter back, use `isIncreasing(signal)`,
-`kind(aggregator)`, `kind(mediator)`, and `ruleType(rule)`; they are in
-tree_support.jl, which also holds the small helpers the constructors call.
+`aggregatorType(aggregator)`, `mediatorType(mediator)`, and `ruleType(rule)`;
+they are in tree_support.jl, which also holds the small helpers the
+constructors call.
 =#
 
 """

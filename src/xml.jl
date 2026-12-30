@@ -378,12 +378,12 @@ _child!(e::XMLElement, tag::AbstractString, value) = add_text(new_child(e, tag),
 _directionName(increasing::Bool) = increasing ? "increasing" : "decreasing"
 
 function _writeMediator!(e::XMLElement, m::Mediator)
-    _child!(e, "mediator", kind(m))
+    _child!(e, "mediator", mediatorType(m))
     _child!(e, "base_value", m.base_value)
     for (tag, branch) in (("decreasing_signals", m.decreasing), ("increasing_signals", m.increasing))
         isempty(branch.aggregator.inputs) && isnothing(branch.max_response) && continue
         branch_e = new_child(e, tag)
-        _child!(branch_e, "aggregator", kind(branch.aggregator))
+        _child!(branch_e, "aggregator", aggregatorType(branch.aggregator))
         _child!(branch_e, "max_response", branch.max_response)
         _writeInputs!(branch_e, branch.aggregator.inputs)
     end
@@ -484,7 +484,7 @@ end
 
 function _fill!(e::XMLElement, s::Aggregator)
     set_attribute(e, "type", "aggregator")
-    _child!(e, "aggregator", kind(s))
+    _child!(e, "aggregator", aggregatorType(s))
     _writeInputs!(e, s.inputs)
 end
 

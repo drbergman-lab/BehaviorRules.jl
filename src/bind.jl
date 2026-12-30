@@ -19,24 +19,24 @@ _bind(b::_Binder, s::Hill) = Hill(_bind(b, s.input), s.half_max, s.hill_power)
 _bind(b::_Binder, s::Linear) = Linear(_bind(b, s.input), s.signal_min, s.signal_max, isIncreasing(s))
 _bind(b::_Binder, s::Heaviside) = Heaviside(_bind(b, s.input), s.threshold, isIncreasing(s))
 function _bind(b::_Binder, s::Aggregator)
-    custom = kind(s) === :custom ? something(b.custom_aggregator, Some(s.custom)) : nothing
-    kind(s) === :custom && isnothing(custom) &&
+    custom = aggregatorType(s) === :custom ? something(b.custom_aggregator, Some(s.custom)) : nothing
+    aggregatorType(s) === :custom && isnothing(custom) &&
         throw(UnsupportedRuleError("custom aggregator: pass its function to bindRule as `custom_aggregator`"))
     inputs = AbstractSignal[]
     for input in s.inputs
         push!(inputs, _bind(b, input))
     end
-    return Aggregator(kind(s), inputs, custom)
+    return Aggregator(aggregatorType(s), inputs, custom)
 end
 _bind(b::_Binder, m::Mediator) = _bind(b, m, true)
 function _bind(b::_Binder, m::Mediator, is_input::Bool)
     is_input && isnothing(m.base_value) &&
         throw(ArgumentError("A mediator used as an input has no behavior to take a base value from, so it must have a base_value."))
-    custom = kind(m) === :custom ? something(b.custom_mediator, Some(m.custom)) : nothing
-    kind(m) === :custom && isnothing(custom) &&
+    custom = mediatorType(m) === :custom ? something(b.custom_mediator, Some(m.custom)) : nothing
+    mediatorType(m) === :custom && isnothing(custom) &&
         throw(UnsupportedRuleError("custom mediator: pass its function to bindRule as `custom_mediator`"))
     branch(old::Branch) = Branch(_bind(b, old.aggregator), old.max_response)
-    return Mediator(kind(m), branch(m.decreasing), branch(m.increasing), m.base_value, custom)
+    return Mediator(mediatorType(m), branch(m.decreasing), branch(m.increasing), m.base_value, custom)
 end
 
 """

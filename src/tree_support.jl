@@ -1,4 +1,4 @@
-export isIncreasing, kind, ruleType
+export isIncreasing, aggregatorType, mediatorType, ruleType
 
 #=
 Support for the types of signals.jl and rules.jl: the helpers their
@@ -61,13 +61,20 @@ isIncreasing(::Union{Reference{:increasing},Linear{:increasing},Heaviside{:incre
 isIncreasing(::Union{Reference{:decreasing},Linear{:decreasing},Heaviside{:decreasing}}) = false
 
 """
-    kind(x::Union{Aggregator,Mediator}) -> Symbol
+    aggregatorType(aggregator::Aggregator) -> Symbol
 
-The name of the formula of an aggregator or mediator, such as `:sum` or
-`:neutral`. The kind is a type parameter, not a field.
+The name of the formula of `aggregator`, such as `:sum`; one of
+[`aggregators`](@ref). It is a type parameter, not a field.
 """
-kind(::Aggregator{K}) where {K} = K
-kind(::Mediator{K}) where {K} = K
+aggregatorType(::Aggregator{K}) where {K} = K
+
+"""
+    mediatorType(mediator::Mediator) -> Symbol
+
+The name of the formula of `mediator`, such as `:neutral`; one of
+[`mediators`](@ref). It is a type parameter, not a field.
+"""
+mediatorType(::Mediator{K}) where {K} = K
 
 """
     ruleType(rule::BehaviorRule) -> Symbol

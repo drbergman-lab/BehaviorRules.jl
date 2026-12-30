@@ -119,7 +119,7 @@ function _rateWarnings!(issues, rule::BehaviorRule, location)
 end
 
 function _checkMediator!(issues, mediator::Mediator, profile::RuleProfile, location)
-    String(kind(mediator)) in profile.mediators || push!(issues, _unsupported(profile, location, "the mediator '$(kind(mediator))'"))
+    String(mediatorType(mediator)) in profile.mediators || push!(issues, _unsupported(profile, location, "the mediator '$(mediatorType(mediator))'"))
     for branch in (mediator.decreasing, mediator.increasing)
         _checkAggregator!(issues, branch.aggregator, profile, location)
     end
@@ -128,8 +128,8 @@ end
 
 function _checkAggregator!(issues, aggregator::Aggregator, profile::RuleProfile, location)
     #! the aggregator of a side with no signals is never used
-    isempty(aggregator.inputs) || String(kind(aggregator)) in profile.aggregators ||
-        push!(issues, _unsupported(profile, location, "the aggregator '$(kind(aggregator))'"))
+    isempty(aggregator.inputs) || String(aggregatorType(aggregator)) in profile.aggregators ||
+        push!(issues, _unsupported(profile, location, "the aggregator '$(aggregatorType(aggregator))'"))
     for input in aggregator.inputs
         _checkSignal!(issues, input, profile, location)
     end
