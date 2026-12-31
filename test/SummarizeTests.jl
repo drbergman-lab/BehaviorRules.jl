@@ -23,6 +23,6 @@ using BehaviorRules, Test
     @test occursin("mediator: decreasing_dominant  [base_value=0.5]", s)
     @test occursin("Hill(half_max=1.0, hill_power=2.0) of", s)
     @test occursin("nested aggregator  [aggregator=sum]", s)
-    @test occursin("constant 2.0", s)
+    @test occursin("constant 2.0  [applies_to_dead=false]", s)
     @test occursin("signal \"a\": Identity  [applies_to_dead=true]", s)
 end

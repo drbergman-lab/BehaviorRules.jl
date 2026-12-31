@@ -34,7 +34,7 @@ const _ELEMENTS = (
     linear       = (required=("signal_min", "signal_max"), optional=("applies_to_dead", "type", "signal")),
     heaviside    = (required=("threshold",), optional=("applies_to_dead", "type", "signal")),
     identity     = (required=(), optional=("applies_to_dead", "reference", "signal")),
-    constant     = (required=("value",), optional=()),
+    constant     = (required=("value",), optional=("applies_to_dead",)),
 )
 
 _normalize(s::AbstractString) = replace(lowercase(s), r"[_\s\-]" => "")

@@ -21,7 +21,7 @@ using BehaviorRules, Test
         @test (issue.severity, issue.kind) == (:warning, :no_signals)
         @test only(validateElements(kind, ["base_value"]; no_signals=:error)).severity == :error
     end
-    for type in ("partial_hill", "hill", "linear", "heaviside", "identity")
+    for type in ("partial_hill", "hill", "linear", "heaviside", "identity", "constant")
         @test "applies_to_dead" in elementNames(type).optional
     end
     @test_throws ArgumentError validateElements("hill", String[]; unrecognized=:fatal)

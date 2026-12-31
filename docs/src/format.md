@@ -88,8 +88,9 @@ transformed:
 An `aggregator` signal with no signals is left out with a warning, as is a
 transformer of one.
 
-A signal with a `name` may have `<applies_to_dead>`, which is `0`, `1`,
-`false`, or `true`, and `false` if omitted; see [Dead cells](@ref).
+A signal with a `name` and a `constant` signal may each have
+`<applies_to_dead>`, which is `0`, `1`, `false`, or `true`, and `false` if
+omitted; see [Dead cells](@ref).
 
 ### References
 
@@ -122,11 +123,12 @@ carry `id` attributes to tell them apart. [`writeRules`](@ref) adds them, and
 
 ## Dead cells
 
-The `<applies_to_dead>` of a raw signal says whether it applies to dead cells.
-One that does not is not a signal when the cell is dead: a dead cell follows
-the rule made of only the signals that apply, and a rule with none does not
-act on it. A `constant` signal always applies. [`deadCellRule`](@ref) gives
-the rule for a dead cell.
+The `<applies_to_dead>` of a raw signal or a constant says whether it applies
+to dead cells. One that does not is not a signal when the cell is dead: a dead
+cell follows the rule made of only the signals that apply, and a rule with none
+does not act on it. A constant combined with a raw signal, such as an offset in
+a `sum`, needs its own `<applies_to_dead>` to be part of the rule for a dead
+cell. [`deadCellRule`](@ref) gives that rule.
 
 ## Versions
 

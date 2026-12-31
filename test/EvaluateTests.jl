@@ -73,14 +73,23 @@ end
     @test isnothing(deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([alive("a")], 2.0), base_value=1.0))))
     @test isnothing(deadCellRule(BehaviorRule("b", Mediator())))
 
-    #! an input is reduced to what applies inside it, and a constant always applies
+    #! a constant is a signal of a dead cell only if it says so, like a raw signal
+    withConstant(constant) = BehaviorRule("b", Mediator(; increasing=Branch([alive("a"), constant], 2.0; kind=:sum), base_value=1.0))
+    @test isnothing(deadCellRule(withConstant(ConstantSignal(0.5))))
+    @test inputs(deadCellRule(withConstant(ConstantSignal(0.5, true))), :increasing) == [ConstantSignal(0.5, true)]
+    @test evaluateRule(deadCellRule(withConstant(ConstantSignal(0.5, true))), Dict{String,Float64}()) == 1.5
+    @test isnothing(deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([ConstantSignal(0.5)], 2.0), base_value=1.0))))
+    #! which changes nothing for a live cell
+    @test evaluateRule(withConstant(ConstantSignal(0.5)), Dict("a" => 0.0)) == evaluateRule(withConstant(ConstantSignal(0.5, true)), Dict("a" => 0.0)) == 1.5
+
+    #! an input is reduced to what applies inside it
     nested = BehaviorRule("b", Mediator(; increasing=Branch([
         Linear(Aggregator([RawSignal("a", false), RawSignal("d", true)]; kind=:sum), 0, 1),
         Linear(Aggregator([RawSignal("a", false)]), 0, 1),
         Mediator(; increasing=Branch([alive("a")]), base_value=0.5),
-        ConstantSignal(3), Reference(RawSignal("d", true), 1)]), base_value=1.0))
+        ConstantSignal(3), ConstantSignal(4, true), Reference(RawSignal("d", true), 1)]), base_value=1.0))
     @test inputs(deadCellRule(nested), :increasing) ==
-          [Linear(Aggregator([RawSignal("d", true)]; kind=:sum), 0, 1), ConstantSignal(3), Reference(RawSignal("d", true), 1)]
+          [Linear(Aggregator([RawSignal("d", true)]; kind=:sum), 0, 1), ConstantSignal(4, true), Reference(RawSignal("d", true), 1)]
     @test deadCellRule(BehaviorRule("b", Mediator(; increasing=Branch([dead("d")])))).mediator.increasing.aggregator.inputs == (dead("d"),)
     #! every transformer is rebuilt around what is left of its input
     mixed = Aggregator([RawSignal("a", false), RawSignal("d", true)]; kind=:sum)
