@@ -135,10 +135,14 @@ end
         @test occursin("increasing to 1.0 using a sum aggregator", text)
     end
 
-    #! a max response that is left to the simulator is an empty column
-    @test (@test_logs (:info,) (:warn, r"no max_response") match_mode=:any _exported(_increasing([elementary], nothing))) == ["c,pressure,increases,b,,0.5,4.0,0"]
-    @test _readCSV("c,pressure,increases,b,,0.5,4.0,0\n") == _increasing([elementary], nothing)
-    @test_throws AssertionError _readCSV("c,x,increases,b,,0.5,4.0,0\nc,y,increases,b,2.0,0.5,4.0,0\n")
+    #! a row cannot leave its max response to the simulator: not written, and no file is left
+    mktempdir() do dir
+        path = joinpath(dir, "rules.csv")
+        @test_throws "has no max response" writeRules(path, _increasing([elementary], nothing))
+        @test !isfile(path)
+    end
+    #! nor read
+    @test_throws "has no max_response" _readCSV("c,pressure,increases,b,,0.5,4.0,0\n")
 end
 
 @testset "a signal with no row" begin

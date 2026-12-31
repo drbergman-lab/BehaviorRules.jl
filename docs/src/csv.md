@@ -16,7 +16,7 @@ tumor,oxygen,increases (linear),migration speed,1.0,5.0,38.0,0
 | `signal` | the name of the raw signal, with an optional direction before it and reference after it |
 | `response` | `increases` or `decreases`: the side of the rule the signal is on, with an optional signal type after it |
 | `behavior` | the behavior of the rule |
-| `max_response` | the max response of that side of the rule |
+| `max_response` | the max response of that side of the rule; it cannot be left empty |
 | `p₁`, `p₂` | the parameters of the signal type |
 | `applies_to_dead` | whether the signal applies to dead cells: `0`, `1`, `true`, or `false` |
 
