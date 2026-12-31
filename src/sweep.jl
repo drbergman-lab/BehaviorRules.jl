@@ -15,7 +15,7 @@ from where the transformer is off to well past where it is on.
 function suggestSignalRange(e::_Elementary)
     s = e.signal
     if s isa Linear
-        width = 1 / s.inverse_range
+        width = s.signal_max - s.signal_min
         return (s.signal_min - 0.2width, s.signal_max + 0.2width)
     elseif s isa Heaviside
         return (s.threshold - 1, s.threshold + 1)
