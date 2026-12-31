@@ -1,6 +1,5 @@
 using BehaviorRules, Test
-# Internal helpers (not part of the public API) pulled in for white-box tests:
-using BehaviorRules: elementarySignals, suggestSignalRange
+using BehaviorRules: elementarySignals
 
 function _writeRule(signal::AbstractString)
     path = joinpath(mktempdir(), "rule.xml")
@@ -56,7 +55,7 @@ end
 @testset "evaluateBehavior — a transformer of another signal" begin
     b = BehaviorRule("b", Mediator(; increasing=Branch([Linear(Aggregator(["x", "y"]; kind=:sum), 0.0, 4.0)], 1.0; kind=:sum), base_value=0.0))
     @test evaluateBehavior(b, Dict("x"=>1.0, "y"=>1.0)) ≈ 0.5
-    @test isempty(BehaviorRules.elementarySignals(b))
+    @test isempty(elementarySignals(b))
 end
 
 @testset "evaluateBehavior — fixture rulesets" begin
@@ -105,31 +104,6 @@ end
 
     b_ca = by_name["custom_aggregator"].rules[1]
     @test_throws UnsupportedRuleError evaluateBehavior(b_ca, Dict("time"=>5.0))
-end
-
-@testset "elementarySignals and suggestSignalRange" begin
-    rulesets = readRules(_FIXTURE)
-    by_name = Dict(rs.cell_type => rs for rs in rulesets)
-
-    b_tent = by_name["tent"].rules[1]
-    es = BehaviorRules.elementarySignals(b_tent)
-    @test length(es) == 2
-    @test all(s -> s.raw.name == "time", es)
-
-    s = es[1]
-    lo, hi = BehaviorRules.suggestSignalRange(s)
-    @test lo < hi
-end
-
-@testset "suggestSignalRange — each transformer" begin
-    range(signal) = suggestSignalRange(BehaviorRules._elementary(signal))
-    @test range(PartialHill("x", 2, 4)) == (0.0, 6.0)
-    @test range(Hill(Reference("x", 5), 7, 4)) == (5.0, 11.0)
-    @test range(Hill(Reference("x", 5; increasing=false), 4, 4)) == (2.0, 5.0)
-    @test range(Linear("x", 0, 10)) == (-2.0, 12.0)
-    @test range(Heaviside("x", 3)) == (2.0, 4.0)
-    @test range(RawSignal("x")) == (0.0, 1.0)
-    @test range(Reference("x", 5)) == (5.0, 6.0)
 end
 
 @testset "evaluateBehavior — matches the response formulas in range" begin

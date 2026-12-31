@@ -1,4 +1,4 @@
-export UnsupportedRuleError, MissingSignalError
+export UnsupportedRuleError, MissingSignalError, UnsupportedSignalTypeError
 
 """
     UnsupportedRuleError(reason::String)
@@ -22,3 +22,25 @@ struct MissingSignalError <: Exception
     name::String
 end
 Base.showerror(io::IO, e::MissingSignalError) = print(io, "MissingSignalError: no value supplied for signal '", e.name, "'")
+
+"""
+    UnsupportedSignalTypeError
+
+Thrown by [`writeRules`](@ref) for a signal that a row of a CSV file cannot
+hold, which is anything but one transformer of one named signal. The fields
+`cell_type`, `behavior_name`, `signal_name`, and `signal_type` say which one it
+is.
+"""
+struct UnsupportedSignalTypeError <: Exception
+    cell_type::String
+    behavior_name::String
+    signal_name::String
+    signal_type::String
+end
+
+function Base.showerror(io::IO, err::UnsupportedSignalTypeError)
+    println(io, """
+    Signal `$(err.signal_name)` of type `$(err.signal_type)` for cell type $(err.cell_type) in behavior $(err.behavior_name) cannot be written as a CSV row.
+    A CSV row holds one of $(join(elementarySignalTypes(), ", ")) of one named signal.
+    """)
+end

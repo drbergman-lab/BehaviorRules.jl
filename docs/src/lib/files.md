@@ -10,5 +10,5 @@ rules against the part of the standard that one program accepts.
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["xml.jl", "csv.jl", "profiles.jl"]
+Pages = ["files.jl", "xml.jl", "profiles.jl"]
 ```

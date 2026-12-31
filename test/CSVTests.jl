@@ -8,10 +8,10 @@ function _withCSV(f, text)
         f(path)
     end
 end
-_readCSV(text) = _withCSV(readCSVRules, text)
+_readCSV(text) = _withCSV(readRules, text)
 _rows(path) = filter(line -> !isempty(line) && !startswith(line, "//"), strip.(readlines(path)))
 _exported(rules) = mktempdir() do dir
-    _rows(writeCSVRules(joinpath(dir, "rules.csv"), rules))
+    _rows(writeRules(joinpath(dir, "rules.csv"), rules))
 end
 _increasing(inputs, max_response=1.0) = Rules([BehaviorRuleset("c", [BehaviorRule("b", Mediator(; increasing=Branch(inputs, max_response)))])])
 
@@ -50,7 +50,7 @@ end
         BehaviorRuleset("a", [cycle, BehaviorRule("apoptosis", Mediator(; increasing=Branch([Hill("oxygen", 30, 10)], 1)))]),
         BehaviorRuleset("b", [BehaviorRule("migration speed", Mediator(; increasing=Branch([PartialHill("oxygen", 5, 1)], 2)))])])
     mktempdir() do dir
-        @test readCSVRules(writeCSVRules(joinpath(dir, "rules.csv"), rules)) == rules
+        @test readRules(writeRules(joinpath(dir, "rules.csv"), rules)) == rules
     end
     @test _readCSV("") == Rules()
     @test _readCSV("//\n") == Rules()
@@ -63,8 +63,7 @@ end
     @test_throws AssertionError _readCSV("c,x,raises,b,1.0,0.5,4.0,0\n")
     @test_throws AssertionError _readCSV("c,x,increases (heaviside),b,1.0,0.5,4.0,0\n")
     @test_throws AssertionError _readCSV("c,x (from 1.0),increases (linear),b,1.0,0.5,4.0,0\n")
-    @test_throws AssertionError readCSVRules("no_such_file.csv")
-    @test_throws AssertionError readCSVRules("rules.txt")
+    @test_throws ArgumentError readRules("no_such_file.csv")
     @test_throws ArgumentError _readCSV("c,x,increases (sigmoid),b,1.0,0.5,4.0,0\n")
     @test_throws ArgumentError _readCSV("c,(up) x,increases (linear),b,1.0,0.5,4.0,0\n")
     @test_throws ArgumentError _readCSV("c,x,increases,b,1.0,0.0,4.0,0\n")
@@ -94,13 +93,11 @@ end
 @testset "without the CSV package" begin
     script = """
     using BehaviorRules
-    try
-        readCSVRules(ARGS[1])
-    catch err
-        print(err isa ArgumentError && occursin("using CSV", err.msg))
-    end"""
+    needsCSV(f) = try f() catch err; err isa ArgumentError && occursin("using CSV", err.msg) end
+    path = ARGS[1]
+    print(needsCSV(() -> readRules(path)), needsCSV(() -> writeRules(path, Rules(); force=true)))"""
     _withCSV("") do path
-        @test read(`$(Base.julia_cmd()) --project=$(Base.active_project()) -e $script $path`, String) == "true"
+        @test read(`$(Base.julia_cmd()) --project=$(Base.active_project()) -e $script $path`, String) == "truetrue"
     end
 end
 
@@ -108,11 +105,15 @@ end
     mktempdir() do dir
         path = joinpath(dir, "rules.csv")
         rules = _increasing(["x"])
-        @test writeCSVRules(path, rules) == path
-        @test_throws ArgumentError writeCSVRules(path, rules)
-        writeCSVRules(path, Rules(); force=true)
+        @test writeRules(path, rules) == path
+        @test_throws ArgumentError writeRules(path, rules)
+        writeRules(path, Rules(); force=true)
         @test isempty(_rows(path))
-        @test_throws ArgumentError writeCSVRules(joinpath(dir, "rules.txt"), rules)
+        #! the extension of the file says which format it is in
+        capitals, xml = joinpath(dir, "RULES.CSV"), joinpath(dir, "rules.xml")
+        @test _rows(writeRules(capitals, rules)) == ["c,x,increases (identity),b,1.0,,,0"]
+        @test startswith(read(writeRules(xml, rules), String), "<?xml")
+        @test readRules(capitals) == readRules(xml) == rules
     end
 end
 
@@ -129,7 +130,7 @@ end
 
     rate = Rules([BehaviorRuleset("c", [BehaviorRule("b", Mediator(; kind=:neutral, increasing=Branch(["x"], 1; kind=:sum), base_value=0.5); type=:accumulator, behavior_saturation=2)])])
     mktempdir() do dir
-        text = read(writeCSVRules(joinpath(dir, "rules.csv"), rate), String)
+        text = read(writeRules(joinpath(dir, "rules.csv"), rate), String)
         @test occursin("accumulator with base value 0.5 using a neutral mediator", text)
         @test occursin("increasing to 1.0 using a sum aggregator", text)
     end
@@ -142,13 +143,13 @@ end
     mktempdir() do dir
         path = joinpath(dir, "rules.csv")
         err = try
-            writeCSVRules(path, _increasing([Hill(Linear("pressure", 0, 1), 0.5, 2)]))
+            writeRules(path, _increasing([Hill(Linear("pressure", 0, 1), 0.5, 2)]))
         catch e
             e
         end
         @test err == UnsupportedSignalTypeError("c", "b", "pressure", "hill")
         @test occursin("cannot be written as a CSV row", sprint(showerror, err))
         @test !isfile(path)
-        @test_throws UnsupportedSignalTypeError writeCSVRules(path, _increasing([ConstantSignal(1)]))
+        @test_throws UnsupportedSignalTypeError writeRules(path, _increasing([ConstantSignal(1)]))
     end
 end

@@ -9,7 +9,8 @@ choose, a page for the browser, and plots.
 
 A rule may leave its base value and max responses to the simulator.
 [`evaluateBehavior`](@ref) fills in placeholders for them and lets you replace
-them per call; [`evaluateRule`](@ref) evaluates a rule as a simulator does.
+them per call; [`evaluateRule`](@ref) evaluates a rule as a simulator does. Both
+are on the page [Rules as a tree](tree.md).
 
 ## In the browser
 
@@ -50,15 +51,15 @@ RecipesBase, which Plots brings with it.
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["explore.jl", "html.jl"]
+Pages = ["html.jl"]
 ```
 
-## Dose-response helpers
+## Sweeps
 
-The functions behind the plot recipe, for a plot of your own. They are not
-exported.
+The functions behind the plot recipe, which evaluate a rule over a grid of one or
+two of its signals, for a plot of your own. They are not exported.
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["dose_response.jl"]
+Pages = ["sweep.jl"]
 ```

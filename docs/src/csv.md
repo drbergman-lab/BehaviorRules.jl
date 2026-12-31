@@ -1,8 +1,7 @@
 # The CSV format
 
-Rules can also be stored as a CSV file with one row per signal.
-[`readCSVRules`](@ref) reads one and [`writeCSVRules`](@ref) writes one. The
-file has no header row, and lines that start with `//` are comments.
+Rules can also be stored as a CSV file with one row per signal. The file has no
+header row, and lines that start with `//` are comments.
 
 ```
 // cell_type,signal,response,behavior,max_response,p₁,p₂,applies_to_dead
@@ -43,26 +42,21 @@ The signal type goes in parentheses after the response, as in
 or `identity` signal is a [reference](@ref "References") of `5.0`, and
 `(decreasing)` is then the direction of the reference.
 
-## Reading a file
+## Reading and writing
 
-Reading needs the [CSV](https://csv.juliadata.org/stable/) package, which
-BehaviorRules does not load by itself:
+[`readRules`](@ref) and [`writeRules`](@ref) use this format for a file whose
+name ends in `.csv`. They need the [CSV](https://csv.juliadata.org/stable/)
+package for it, which BehaviorRules does not load by itself:
 
 ```julia
 using BehaviorRules, CSV
 
-rules = readCSVRules("cell_rules.csv")
-writeRules("cell_rules.xml", rules)
+rules = readRules("cell_rules.csv")
+writeRules("cell_rules.xml", rules)      # CSV to XML
+writeRules("exported.csv", rules)
 ```
 
-## Writing a file
-
-Writing needs no other package. A CSV file holds less than an XML file. The
-type of a rule, its base value, its mediator, and its aggregators are written
-as comments, and a nested mediator or aggregator as the rows of its signals.
-A constant, or a transformer of anything but a named signal, has no row and
-is an error.
-
-```julia
-writeCSVRules("cell_rules.csv", readRules("cell_rules.xml"))
-```
+A CSV file holds less than an XML file. When writing one, the type of a rule,
+its base value, its mediator, and its aggregators are written as comments, and a
+nested mediator or aggregator as the rows of its signals. A constant, or a
+transformer of anything but a named signal, has no row and is an error.

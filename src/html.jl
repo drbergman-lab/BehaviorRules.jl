@@ -8,7 +8,7 @@ const _EXPLORER_TEMPLATE_PATH = joinpath(@__DIR__, "assets", "explorer.html")
 Write a single self-contained HTML file at `path_to_html` for interactively
 exploring the rules in `source`. `source` can be either:
 
-- a path to a rules XML file, or
+- a path to a rules file, or
 - rules already read: what [`readRules`](@ref) returns, or a vector of `BehaviorRuleset`.
 
 The HTML loads `plotly.js` from a CDN (`https://cdn.plot.ly/`) and renders:
@@ -17,7 +17,7 @@ The HTML loads `plotly.js` from a CDN (`https://cdn.plot.ly/`) and renders:
 - a sidebar with one card per elementary signal in the chosen behavior
   (with axis toggle: x / y / fixed, value or range inputs, and editable
   transformer parameters),
-- a plot pane that re-renders on any change — a 1D dose-response line
+- a plot pane that re-renders on any change — a line
   when only one signal is varied, a 2D heatmap when two are varied.
 
 Behaviors that use a `custom` mediator/aggregator, or that contain
@@ -33,13 +33,13 @@ exportInteractiveHTML("explorer.html", "config/cell_rules.xml")
 If `force` is `true`, an existing file at `path_to_html` is overwritten;
 otherwise the function refuses to overwrite.
 """
-function exportInteractiveHTML(path_to_html::AbstractString, path_to_xml::AbstractString;
+function exportInteractiveHTML(path_to_html::AbstractString, path_to_rules::AbstractString;
                                force::Bool=false, title::Union{Nothing,AbstractString}=nothing)
     @assert splitext(path_to_html)[2] == ".html" "Output path must end with .html. Got $(path_to_html)"
     @assert force || !isfile(path_to_html) "$(path_to_html) already exists. Pass `force=true` to overwrite."
-    @assert isfile(path_to_xml) "Rules XML file not found: $(path_to_xml)"
-    rulesets = readRules(path_to_xml).rulesets
-    return _writeExplorer(path_to_html, rulesets; title=something(title, basename(path_to_xml)), force=force)
+    @assert isfile(path_to_rules) "Rules file not found: $(path_to_rules)"
+    rulesets = readRules(path_to_rules).rulesets
+    return _writeExplorer(path_to_html, rulesets; title=something(title, basename(path_to_rules)), force=force)
 end
 
 exportInteractiveHTML(path_to_html::AbstractString, rules::Rules; kwargs...) = exportInteractiveHTML(path_to_html, rules.rulesets; kwargs...)

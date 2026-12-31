@@ -1,6 +1,6 @@
 using LightXML
 
-export FORMAT_VERSION, readRules, writeRules, validateRulesFile
+export FORMAT_VERSION, validateRulesFile
 
 """
     FORMAT_VERSION
@@ -40,28 +40,7 @@ struct _Reported <: Exception end
 _issue!(r::_Reader, severity::Symbol, location, message, kind::Symbol=:invalid) =
     push!(r.issues, ValidationIssue(severity, location, message, kind))
 
-"""
-    readRules(path::AbstractString; unrecognized=:warning, no_signals=:warning) -> Rules
-    readRules(root::LightXML.XMLElement; kwargs...) -> Rules
-
-Read a rules file, or a `<behavior_rulesets>` element that is already parsed,
-into [`Rules`](@ref). The format is described on the file format page of the
-documentation.
-
-Every error in the file is collected and thrown as one `ArgumentError`.
-Warnings are logged. Two findings are warnings by default and errors on
-request, as in [`validateElements`](@ref):
-
-- `unrecognized`: an element, or an attribute of the root, that is not part of
-  the format. It is skipped.
-- `no_signals`: a behavior or mediator with no signals, which holds its base
-  value, or an aggregator with no signals used as an input, which is left out.
-
-To get the findings as a report instead of an exception, use
-[`validateRulesFile`](@ref).
-"""
-function readRules(path::AbstractString; kwargs...)
-    isfile(path) || throw(ArgumentError("Rules file not found: $path"))
+function _readXML(path::String; kwargs...)
     doc = parse_file(path)
     try
         return readRules(root(doc); kwargs...)
@@ -84,7 +63,7 @@ end
     validateRulesFile(path::AbstractString; profile::RuleProfile=FULL_PROFILE, unrecognized=:warning,
                       no_signals=:warning) -> ValidationReport
 
-Read a rules file as [`readRules`](@ref) does and return every finding in a
+Read an XML rules file as [`readRules`](@ref) does and return every finding in a
 [`ValidationReport`](@ref) instead of throwing or logging: the problems in the
 file, then those of [`validateRules`](@ref) with `profile` for the rules that
 could be read. One bad rule does not stop the others from being checked.
@@ -335,19 +314,7 @@ end
 # Writing
 # ─────────────────────────────────────────────────────────────────────────────
 
-"""
-    writeRules(path::AbstractString, rules::Rules; force::Bool=false) -> String
-
-Write `rules` to `path` in format [`FORMAT_VERSION`](@ref) and return `path`.
-An existing file is replaced only with `force=true`. Every name and default is
-written out, so the file does not depend on the defaults of the program that
-reads it, and [`readRules`](@ref) of the file returns rules equal to `rules`.
-
-Signals that would otherwise look the same within one parent, such as two
-signals that read the same raw signal, are given `id` attributes `1, 2, …`.
-"""
-function writeRules(path::AbstractString, rules::Rules; force::Bool=false)
-    !force && isfile(path) && throw(ArgumentError("$path already exists. Pass force=true to replace it."))
+function _writeXML(path::String, rules::Rules)
     doc = XMLDocument()
     try
         xml_root = create_root(doc, "behavior_rulesets")
@@ -368,7 +335,7 @@ function writeRules(path::AbstractString, rules::Rules; force::Bool=false)
     finally
         free(doc)
     end
-    return path
+    return
 end
 
 _child!(::XMLElement, ::AbstractString, ::Nothing) = nothing

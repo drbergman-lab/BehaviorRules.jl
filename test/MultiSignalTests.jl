@@ -1,5 +1,5 @@
 using BehaviorRules, Test
-using BehaviorRules: _doseResponse2D
+using BehaviorRules: _sweep2D
 
 const _MULTI_FIXTURE = joinpath(@__DIR__, "assets", "multi_signal_rules.xml")
 
@@ -20,14 +20,14 @@ const _MULTI_FIXTURE = joinpath(@__DIR__, "assets", "multi_signal_rules.xml")
     @test isvalid(validateRulesFile(_MULTI_FIXTURE))
 end
 
-@testset "_doseResponse2D — oxygen × pressure AND-logic" begin
+@testset "_sweep2D — oxygen × pressure AND-logic" begin
     rulesets = readRules(_MULTI_FIXTURE)
     by = Dict(rs.cell_type => rs for rs in rulesets)
     b = by["oxygen_and_low_pressure"].rules[1]
-    xs, ys, zs = _doseResponse2D(b; vary=("oxygen","pressure"),
-                                 signal_ranges=Dict("oxygen"=>(0.0,40.0),
-                                                    "pressure"=>(0.0,1.0)),
-                                 n=21)
+    xs, ys, zs = _sweep2D(b; vary=("oxygen","pressure"),
+                          signal_ranges=Dict("oxygen"=>(0.0,40.0),
+                                             "pressure"=>(0.0,1.0)),
+                          n=21)
     @test size(zs) == (21, 21)
     # High oxygen, zero pressure → both Hill terms ≈ 1, product ≈ 1, mediator
     # decreasing_dominant with no decreasing branch: D=0, U≈1 → b_+ = 1.

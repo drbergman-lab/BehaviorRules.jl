@@ -24,12 +24,11 @@ include("tree_support.jl")
 include("bind.jl")
 include("dead_cells.jl")
 include("profiles.jl")
+include("files.jl")
 include("xml.jl")
-include("csv.jl")
 include("html.jl")
+include("sweep.jl")
 @specialize
 include("evaluate.jl")
-include("explore.jl")
-include("dose_response.jl")
 
 end

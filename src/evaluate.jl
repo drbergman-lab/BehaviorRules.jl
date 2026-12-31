@@ -1,4 +1,4 @@
-export evaluateSignal, evaluateRule
+export evaluateSignal, evaluateRule, evaluateBehavior
 
 #=
 Evaluate a rule from the formulas. There is one evaluator. The direction of
@@ -112,3 +112,46 @@ julia> evaluateRule(rule, Dict("oxygen" => 10.0); base=1.0)
 """
 @inline evaluateRule(rule::BehaviorRule, context; base::Union{Nothing,Real}=nothing) = evaluateRule(rule, context, base)
 @inline evaluateRule(rule::BehaviorRule, context, base::Union{Nothing,Real}) = _mediate(rule.mediator, context, _fallbackBase(rule, base))
+
+# Placeholders for a rule that leaves these to the simulator, so that it can still be explored.
+const _DEFAULT_B_MIN  = 0.1
+const _DEFAULT_B_BASE = 1.0
+const _DEFAULT_B_MAX  = 10.0
+
+"""
+    evaluateBehavior(rule::BehaviorRule, signals::AbstractDict{<:AbstractString,<:Real};
+                     b_min=nothing, b_base=nothing, b_max=nothing) -> Float64
+
+Evaluate `rule` at the given raw signal values. For a setter the result is the
+value of the behavior, and for an accumulator or attenuator it is the rate of
+change of the behavior.
+
+`signals` must have a value for every raw signal of the rule; otherwise a
+[`MissingSignalError`](@ref) is thrown. `b_min`, `b_base`, and `b_max` replace the
+decreasing max response, the base value, and the increasing max response of
+the rule, to explore what it would do with others. Where the rule has none
+and none is given, the placeholders `0.1`, `1.0`, and `10.0` are used; in a
+simulation these come from the cell type instead, as in
+[`evaluateRule`](@ref).
+
+# Examples
+```jldoctest
+julia> rule = BehaviorRule("cycle entry", Mediator(; increasing=Branch([PartialHill("oxygen", 10, 2)], 3.0)));
+
+julia> evaluateBehavior(rule, Dict("oxygen" => 10.0))
+2.0
+
+julia> evaluateBehavior(rule, Dict("oxygen" => 10.0); b_base=0)
+1.5
+```
+"""
+function evaluateBehavior(rule::BehaviorRule, signals::AbstractDict{<:AbstractString,<:Real};
+                          b_min::Union{Nothing,Real}=nothing, b_base::Union{Nothing,Real}=nothing, b_max::Union{Nothing,Real}=nothing)
+    mediator = rule.mediator
+    D = evaluateSignal(mediator.decreasing.aggregator, signals)
+    U = evaluateSignal(mediator.increasing.aggregator, signals)
+    b_min = something(b_min, mediator.decreasing.max_response, _DEFAULT_B_MIN)
+    b_base = something(b_base, mediator.base_value, _DEFAULT_B_BASE)
+    b_max = something(b_max, mediator.increasing.max_response, _DEFAULT_B_MAX)
+    return _mediateResponse(mediator, D, U, b_min, b_base, b_max)
+end
