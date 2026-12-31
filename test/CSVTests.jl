@@ -91,6 +91,19 @@ end
     @test endswith(text, "in the CSV:\n\t$good\n\t$decreasing")
 end
 
+@testset "without the CSV package" begin
+    script = """
+    using BehaviorRules
+    try
+        readCSVRules(ARGS[1])
+    catch err
+        print(err isa ArgumentError && occursin("using CSV", err.msg))
+    end"""
+    _withCSV("") do path
+        @test read(`$(Base.julia_cmd()) --project=$(Base.active_project()) -e $script $path`, String) == "true"
+    end
+end
+
 @testset "writing" begin
     mktempdir() do dir
         path = joinpath(dir, "rules.csv")
