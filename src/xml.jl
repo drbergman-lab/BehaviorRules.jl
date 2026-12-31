@@ -228,7 +228,7 @@ function _readSignal(r::_Reader, e::XMLElement, outer::AbstractString)
         _issue!(r, r.no_signals, location, "an aggregator with no signals is left out", :no_signals)
         return nothing
     elseif type == "constant"
-        return ConstantSignal(_requiredFloat(e, "value"))
+        return ConstantSignal(_requiredFloat(e, "value"), something(_bool(e, "applies_to_dead"), false))
     end
 
     input = _readInput(r, e, signal_name, location)
@@ -263,7 +263,7 @@ function _readInput(r::_Reader, e::XMLElement, signal_name::Union{Nothing,Abstra
         return RawSignal(signal_name, something(_bool(e, "applies_to_dead"), false))
     elseif isnothing(signal_name) && length(children) == 1
         isnothing(find_element(e, "applies_to_dead")) ||
-            _issue!(r, :warning, location, "<applies_to_dead> has no effect on a signal that takes another signal; set it on the named signals inside", :no_effect)
+            _issue!(r, :warning, location, "<applies_to_dead> has no effect on a signal that takes another signal; set it on the named and constant signals inside", :no_effect)
         return _readSignal(r, children[1], location)
     end
     throw(ArgumentError("a signal must have either a `name` attribute or exactly one child <signal>"))
@@ -447,6 +447,7 @@ end
 function _fill!(e::XMLElement, s::ConstantSignal)
     set_attribute(e, "type", "constant")
     _child!(e, "value", s.value)
+    _child!(e, "applies_to_dead", s.applies_to_dead)
 end
 
 function _fill!(e::XMLElement, s::Aggregator)

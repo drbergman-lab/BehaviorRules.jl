@@ -70,7 +70,7 @@ function _summarizeSignal(io::IO, a::Aggregator, depth::Int)
     end
 end
 
-_summarizeSignal(io::IO, s::ConstantSignal, depth::Int) = println(io, "  "^depth, "constant ", s.value)
+_summarizeSignal(io::IO, s::ConstantSignal, depth::Int) = println(io, "  "^depth, "constant ", s.value, "  [applies_to_dead=", s.applies_to_dead, "]")
 
 function _summarizeSignal(io::IO, s::AbstractSignal, depth::Int)
     e = _elementary(s)

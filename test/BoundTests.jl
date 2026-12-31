@@ -147,6 +147,9 @@ end
     @test rawSignalNames(bound) == ["oxygen"]
     #! a rule that is already bound keeps its readers
     @test evaluateRule(deadCellRule(bindRule(rule, cellAccessor)), _CELL) == evaluateRule(bound, _CELL)
+    #! a constant that applies is all that is left, and reads nothing
+    constant = BehaviorRule("b", Mediator(; increasing=Branch([Hill("damage", 0.1, 2), ConstantSignal(0.5, true)], 3.0; kind=:sum), base_value=1.0))
+    @test isempty(rawSignalNames(checkBound(deadCellRule(constant))))
     silent = BehaviorRule("b", Mediator(; increasing=Branch([Hill("damage", 0.1, 2)], 3.0)))
     @test isnothing(bindRule(deadCellRule(silent), cellAccessor))
 end

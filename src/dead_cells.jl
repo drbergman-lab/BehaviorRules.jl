@@ -1,15 +1,15 @@
 export deadCellRule
 
 #=
-Each RawSignal says whether it applies to dead cells (`applies_to_dead`). One
-that does not is not a signal when the cell is dead. `deadCellRule` returns
-the rule that is left for a dead cell: the one made of only the signals that
-apply.
+Each leaf, a RawSignal or a ConstantSignal, says whether it applies to dead
+cells (`applies_to_dead`). One that does not is not a signal when the cell is
+dead. `deadCellRule` returns the rule that is left for a dead cell: the one
+made of only the signals that apply.
 
 `_dead` walks the tree from the leaves up and returns each signal with only
 the parts that apply to dead cells, or `nothing` if none of it does:
 
-- a raw signal applies only if it says so, and a constant always does;
+- a raw signal or a constant applies only if it says so;
 - a transformer applies if its input does, and is rebuilt around what is left
   of that input;
 - an aggregator keeps the inputs that apply, and applies if any are left;
@@ -23,9 +23,9 @@ Return the rule that `rule` is for a dead cell: only the signals that apply to
 dead cells, or `nothing` if there are none, in which case the rule does not act
 on a dead cell. The behavior then keeps its current value, as in PhysiCell.
 
-A [`RawSignal`](@ref) applies to dead cells if its `applies_to_dead` is set, a
-[`ConstantSignal`](@ref) always applies, and a transformer applies if its input
-does. An aggregator is taken over the inputs that apply, and an aggregator or
+A [`RawSignal`](@ref) or a [`ConstantSignal`](@ref) applies to dead cells if its
+`applies_to_dead` is set, and a transformer applies if its input does. An
+aggregator is taken over the inputs that apply, and an aggregator or
 mediator with none is itself not a signal of a dead cell. If one side of the
 rule's mediator has no signals left, that side is `0`.
 
@@ -53,7 +53,7 @@ end
 
 # The signal as a dead cell sees it, or nothing if it does not apply.
 _dead(s::RawSignal) = s.applies_to_dead ? s : nothing #! keeps its reader, if it has one
-_dead(s::ConstantSignal) = s
+_dead(s::ConstantSignal) = s.applies_to_dead ? s : nothing
 
 function _dead(s::Union{Reference,PartialHill,Hill,Linear,Heaviside})
     input = _dead(s.input)

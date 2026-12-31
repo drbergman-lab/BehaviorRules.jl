@@ -21,7 +21,7 @@ _signal(text) = only(only(only(_read(_signalXML(text)).rulesets).rules).mediator
     rule = BehaviorRule("cycle entry", Mediator(; kind="increasing dominant",
         decreasing=Branch([PartialHill("pressure", 0.5, 2), Linear(Aggregator(["a", ConstantSignal(2)]; kind=:sum), 0, 4; increasing=false)], 0.0),
         increasing=Branch([Hill(Reference("oxygen", 0.1), 0.3, 2), Heaviside("time", 3), Heaviside("time", 5; increasing=false),
-                           Reference("x", 2.0; increasing=false), RawSignal("debris", true), PartialHill(Reference(Heaviside("z", 1e-5), 0.5; increasing=false), 0.25, 3),
+                           Reference("x", 2.0; increasing=false), RawSignal("debris", true), ConstantSignal(0.25, true), PartialHill(Reference(Heaviside("z", 1e-5), 0.5; increasing=false), 0.25, 3),
                            Mediator(; base_value=0.5, increasing=Branch(["y"], 1.0)), Mediator(; base_value=0.5, decreasing=Branch(["y"], 0.1))], 3.0; kind=:mean),
         base_value=1.0))
     rate = BehaviorRule("speed", Mediator(; base_value=-0.1, increasing=Branch([Hill("oxygen", 1, 1)], 0.2)); type=:accumulator, behavior_base=0, behavior_saturation=5)
@@ -57,7 +57,8 @@ end
     @test _signal("""<signal name="x" type="Step"><threshold>1</threshold><type>Decreasing</type><applies_to_dead>true</applies_to_dead></signal>""") ==
           Heaviside(RawSignal("x", true), 1; increasing=false)
     @test _signal("""<signal name="x" type="identity"/>""") == RawSignal("x", false)
-    @test _signal("""<signal type="constant"><value>2.5</value></signal>""") == ConstantSignal(2.5)
+    @test _signal("""<signal type="constant"><value>2.5</value></signal>""") == ConstantSignal(2.5, false)
+    @test _signal("""<signal type="constant"><value>2.5</value><applies_to_dead>1</applies_to_dead></signal>""") == ConstantSignal(2.5, true)
     @test _signal("""<signal type="identity"><signal name="x" type="linear"><signal_min>0</signal_min><signal_max>1</signal_max></signal></signal>""") == Linear("x", 0, 1)
     #! the half-max is the number in the file, with or without a reference
     referenced = _signal("""<signal name="x" type="hill"><half_max>0.3</half_max><hill_power>2</hill_power><reference><value>0.1</value></reference></signal>""")
@@ -114,6 +115,7 @@ end
                 """<signal name="x" type="linear"><signal_min>one</signal_min><signal_max>2</signal_max></signal>""",
                 """<signal name="x" type="heaviside"><threshold>1</threshold><type>sideways</type></signal>""",
                 """<signal name="x" type="heaviside"><threshold>1</threshold><applies_to_dead>maybe</applies_to_dead></signal>""",
+                """<signal type="constant"><value>1</value><applies_to_dead>maybe</applies_to_dead></signal>""",
                 """<signal name="x" type="hill"><half_max>1</half_max><hill_power>2</hill_power><reference><value>3</value></reference></signal>""",
                 """<signal type="aggregator"><aggregator>bogus</aggregator></signal>""",
                 """<signal type="mediator"><mediator>bogus</mediator></signal>""")

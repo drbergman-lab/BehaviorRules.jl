@@ -85,15 +85,18 @@ struct RawSignal{F} <: AbstractSignal
 end
 
 """
-    ConstantSignal(value::Real)
+    ConstantSignal(value::Real, applies_to_dead::Bool=false)
 
-A signal with a fixed, finite value. It applies to dead cells.
+A signal with a fixed, finite value, which costs nothing to read.
+`applies_to_dead` says whether it is a signal of a dead cell too, as for a
+[`RawSignal`](@ref); see [`deadCellRule`](@ref).
 """
 struct ConstantSignal <: AbstractSignal
     value::Float64
-    function ConstantSignal(value::Real)
+    applies_to_dead::Bool
+    function ConstantSignal(value::Real, applies_to_dead::Bool=false)
         isfinite(value) || throw(ArgumentError("A constant signal must be finite, got $value."))
-        return new(value)
+        return new(value, applies_to_dead)
     end
 end
 
