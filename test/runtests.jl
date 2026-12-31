@@ -9,4 +9,5 @@ using Test
     include("./EvaluateTests.jl")
     include("./BoundTests.jl")
     include("./XMLTests.jl")
+    include("./CSVTests.jl")
 end
