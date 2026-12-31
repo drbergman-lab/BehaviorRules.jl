@@ -38,7 +38,7 @@ function exportInteractiveHTML(path_to_html::AbstractString, path_to_xml::Abstra
     @assert splitext(path_to_html)[2] == ".html" "Output path must end with .html. Got $(path_to_html)"
     @assert force || !isfile(path_to_html) "$(path_to_html) already exists. Pass `force=true` to overwrite."
     @assert isfile(path_to_xml) "Rules XML file not found: $(path_to_xml)"
-    rulesets = readRules(path_to_xml)
+    rulesets = readRules(path_to_xml).rulesets
     return _writeExplorer(path_to_html, rulesets; title=something(title, basename(path_to_xml)), force=force)
 end
 
@@ -49,10 +49,6 @@ function exportInteractiveHTML(path_to_html::AbstractString, rulesets::AbstractV
     @assert splitext(path_to_html)[2] == ".html" "Output path must end with .html. Got $(path_to_html)"
     @assert force || !isfile(path_to_html) "$(path_to_html) already exists. Pass `force=true` to overwrite."
     return _writeExplorer(path_to_html, rulesets; title=something(title, "rules"), force=force)
-end
-
-function _writeExplorer(path_to_html::AbstractString, rules::Rules; kwargs...)
-    return _writeExplorer(path_to_html, rules.rulesets; kwargs...)
 end
 
 function _writeExplorer(path_to_html::AbstractString, rulesets::AbstractVector{BehaviorRuleset};
@@ -66,7 +62,6 @@ function _writeExplorer(path_to_html::AbstractString, rulesets::AbstractVector{B
     return path_to_html
 end
 
-_rulesToJSON(rules::Rules) = _rulesToJSON(rules.rulesets)
 function _rulesToJSON(rulesets::AbstractVector{BehaviorRuleset})
     obj = Dict{String,Any}("rulesets" => [_rulesetToJSON(rs) for rs in rulesets])
     io = IOBuffer()

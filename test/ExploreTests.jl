@@ -121,6 +121,17 @@ end
     @test lo < hi
 end
 
+@testset "suggestSignalRange — each transformer" begin
+    range(signal) = suggestSignalRange(BehaviorRules._elementary(signal))
+    @test range(PartialHill("x", 2, 4)) == (0.0, 6.0)
+    @test range(Hill(Reference("x", 5), 7, 4)) == (5.0, 11.0)
+    @test range(Hill(Reference("x", 5; increasing=false), 4, 4)) == (2.0, 5.0)
+    @test range(Linear("x", 0, 10)) == (-2.0, 12.0)
+    @test range(Heaviside("x", 3)) == (2.0, 4.0)
+    @test range(RawSignal("x")) == (0.0, 1.0)
+    @test range(Reference("x", 5)) == (5.0, 6.0)
+end
+
 @testset "evaluateBehavior — matches the response formulas in range" begin
     partial = PartialHill("x", 2.0, 1.5)
     hill = Hill("y", 0.5, 4.0)

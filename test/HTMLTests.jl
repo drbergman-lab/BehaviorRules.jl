@@ -58,3 +58,19 @@ end
     @test occursin("rulesToXML", html)
     @test occursin("downloadXML", html)
 end
+
+@testset "exportInteractiveHTML — nested signals and names with special characters" begin
+    nested = [Aggregator(["x"]; kind=:max), Mediator(; increasing=Branch(["x"], 1), base_value=0), ConstantSignal(1)]
+    rules = Rules([BehaviorRuleset("a \"b\" \\c", [BehaviorRule("b", Mediator(; increasing=Branch(nested, 1)))])])
+    html = read(exportInteractiveHTML(joinpath(_HTML_DIR, "nested.html"), rules), String)
+    @test occursin("\"cell_type\":\"a \\\"b\\\" \\\\c\"", html)
+    for kind in ("aggregator", "mediator", "constantsignal")
+        @test occursin("\"composite\":\"$kind\"", html)
+    end
+end
+
+@testset "JSON text" begin
+    json(x) = sprint(BehaviorRules._writeJSON, x)
+    @test json(Any[nothing, true, 1, 0.5, Inf, :sum]) == "[null,true,1,0.5,null,\"sum\"]"
+    @test json("\n\r\t\x01é") == "\"\\n\\r\\t\\u0001é\""
+end

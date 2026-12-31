@@ -124,6 +124,8 @@ end
     @test "c,pressure,increases,b,1.0,0.5,4.0,0" in rows
     @test length(rows) == 3
     @test sort(_exported(_increasing([nested, elementary]))) == sort(rows)
+    @test _exported(_increasing([Aggregator([elementary, "x"]; kind=:max)])) ==
+          ["c,pressure,increases,b,1.0,0.5,4.0,0", "c,x,increases (identity),b,1.0,,,0"]
 
     rate = Rules([BehaviorRuleset("c", [BehaviorRule("b", Mediator(; kind=:neutral, increasing=Branch(["x"], 1; kind=:sum), base_value=0.5); type=:accumulator, behavior_saturation=2)])])
     mktempdir() do dir
