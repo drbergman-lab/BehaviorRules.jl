@@ -25,6 +25,7 @@ makedocs(;
             "lib/tree.md",
             "lib/simulator.md",
             "lib/files.md",
+            "lib/explore.md",
         ],
     ]
 )

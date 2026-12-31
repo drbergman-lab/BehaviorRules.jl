@@ -129,7 +129,7 @@ _hasInputs(m::Mediator) = !isempty(m.decreasing.aggregator.inputs) || !isempty(m
 
 #=
 An elementary signal is one transformer of one raw signal, which is what a CSV
-row holds: the signal, its type, the raw signal, and the
+row holds and what a plot shows: the signal, its type, the raw signal, and the
 reference if there is one. `_elementary` gives `nothing` for any other signal,
 such as a transformer of an aggregator.
 =#
@@ -144,4 +144,14 @@ function _elementary(s::AbstractSignal)
     isnothing(raw) && return nothing
     reference = s isa Reference ? s : s isa Union{PartialHill,Hill} && s.input isa Reference ? s.input : nothing
     return _Elementary(s, _signalType(s), raw, reference)
+end
+
+# The elementary signals of a rule, increasing side first. Any other signal is left out.
+function elementarySignals(rule::BehaviorRule)
+    out = _Elementary[]
+    for branch in (rule.mediator.increasing, rule.mediator.decreasing), input in branch.aggregator.inputs
+        elementary = _elementary(input)
+        isnothing(elementary) || push!(out, elementary)
+    end
+    return out
 end

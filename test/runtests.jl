@@ -10,4 +10,8 @@ using Test
     include("./BoundTests.jl")
     include("./XMLTests.jl")
     include("./CSVTests.jl")
+    include("./ExploreTests.jl")
+    include("./RecipesTests.jl")
+    include("./HTMLTests.jl")
+    include("./MultiSignalTests.jl")
 end

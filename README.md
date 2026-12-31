@@ -24,7 +24,9 @@ one definition of:
 - a simulator's own readers for the raw signals of a rule (`bindRule`);
 - the XML file format for rules (`readRules`, `writeRules`,
   `validateRulesFile`), and a CSV format with one row per signal
-  (`readCSVRules`, with the CSV package loaded, and `writeCSVRules`).
+  (`readCSVRules`, with the CSV package loaded, and `writeCSVRules`);
+- plots of a rule: an interactive HTML page (`exportInteractiveHTML`) and a
+  recipe for Plots.jl.
 
 ```julia
 using BehaviorRules

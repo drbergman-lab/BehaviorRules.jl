@@ -1,0 +1,64 @@
+```@meta
+CollapsedDocStrings = true
+```
+
+# Exploring rules
+
+What a rule does, away from a simulation: its value at signal values you
+choose, a page for the browser, and plots.
+
+A rule may leave its base value and max responses to the simulator.
+[`evaluateBehavior`](@ref) fills in placeholders for them and lets you replace
+them per call; [`evaluateRule`](@ref) evaluates a rule as a simulator does.
+
+## In the browser
+
+[`exportInteractiveHTML`](@ref) writes one HTML file with every rule of a
+file. It plots a rule against one signal as a line or two signals as a
+heatmap, and has inputs for the parameters of each signal, the base value, and
+the max responses. Its **Save XML** button downloads the rules with the edits.
+
+```julia
+exportInteractiveHTML("explorer.html", "cell_rules.xml")
+```
+
+The page plots signals that transform one named signal. A rule with any other
+signal, or with a `custom` mediator or aggregator, shows a message in place of
+the plot, and **Save XML** leaves such a signal out of the file.
+
+## With Plots.jl
+
+With [Plots](https://docs.juliaplots.org/stable/) loaded, a
+[`BehaviorRule`](@ref) can be plotted. `vary` names one signal for a line or
+two for a heatmap:
+
+```julia
+using BehaviorRules, Plots
+
+rule = readRules("cell_rules.xml")[1].rules[1]
+plot(rule; vary="oxygen")
+plot(rule; vary=("oxygen", "pressure"), signal_ranges=Dict("oxygen" => (0, 40)), fixed=Dict("damage" => 0.2))
+```
+
+`signal_ranges` sets the range of a signal that varies, and `fixed` the value
+of one that does not; by default both come from the parameters of the signal.
+`n` is the number of points along each axis, and `b_min`, `b_base`, and
+`b_max` are as in [`evaluateBehavior`](@ref). The recipe loads with
+RecipesBase, which Plots brings with it.
+
+## API
+
+```@autodocs
+Modules = [BehaviorRules]
+Pages = ["explore.jl", "html.jl"]
+```
+
+## Dose-response helpers
+
+The functions behind the plot recipe, for a plot of your own. They are not
+exported.
+
+```@autodocs
+Modules = [BehaviorRules]
+Pages = ["dose_response.jl"]
+```
