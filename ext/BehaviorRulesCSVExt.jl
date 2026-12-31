@@ -188,15 +188,9 @@ function _exportMediator(io::IO, cell_type, behavior, mediator::Mediator, indent
     for (branch, direction, response) in ((mediator.decreasing, "decreasing", :decreases), (mediator.increasing, "increasing", :increases))
         isempty(branch.aggregator.inputs) && continue
         branch_max = something(branch.max_response, max_response, Some(nothing))
-        to = isnothing(branch_max) ? "" : " to $(branch_max)"
-        println(io, "// $("  " ^ indent)└─$(direction)$(to) using a $(aggregatorType(branch.aggregator)) aggregator")
-        if isnothing(branch_max)
-            @info """
-            A rule can omit a top-level max response, using the base parameter value as the max response instead. However, the CSV export format requires a max_response for each row, so this row will be exported with an empty max_response value.
-            See warnings below for specific instances.
-            """ maxlog=1
-            @warn "An aggregator for cell type $(cell_type) in behavior $(behavior) with response $(response) has no max_response specified. See info message above for details."
-        end
+        #! a row has no way to leave its max response to the simulator
+        isnothing(branch_max) && throw(ArgumentError("The rule for behavior $(behavior) of cell type $(cell_type) has no max response for its $(direction) signals, which every row of a CSV file must give. Give the rule one, or write an XML file."))
+        println(io, "// $("  " ^ indent)└─$(direction) to $(branch_max) using a $(aggregatorType(branch.aggregator)) aggregator")
         _exportAggregator(io, cell_type, behavior, branch.aggregator, response, indent + 1, branch_max)
     end
 end
@@ -235,7 +229,7 @@ function _csvRow(cell_type, behavior, signal::AbstractSignal, response::Symbol, 
         ("", "")
     end
     type = e.type == first(elementarySignalTypes()) ? "" : " ($(e.type))"
-    return join((cell_type, name, "$(response)$(type)", behavior, something(max_response, ""), p₁, p₂, e.raw.applies_to_dead ? 1 : 0), ",")
+    return join((cell_type, name, "$(response)$(type)", behavior, max_response, p₁, p₂, e.raw.applies_to_dead ? 1 : 0), ",")
 end
 
 @specialize

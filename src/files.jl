@@ -55,9 +55,8 @@ A CSV file holds less. A row is one transformer of one named signal, and the
 type of a rule, its base value, its mediator, and its aggregators are written as
 comments. Reading the file therefore gives the same rules only when they are
 setters without a base value, with the default mediator and aggregators and
-nothing nested. A side of a rule with no max response is written with a warning
-and an empty `max_response`, which [`readRules`](@ref) does not accept: give
-the file one before reading it. A signal that is not one transformer of one named signal throws
+nothing nested. A rule that leaves a max response to the
+simulator throws an `ArgumentError`, since every row must give one. A signal that is not one transformer of one named signal throws
 an [`UnsupportedSignalTypeError`](@ref).
 """
 function writeRules(path::AbstractString, rules::Rules; force::Bool=false)
