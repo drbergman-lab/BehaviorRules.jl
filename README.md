@@ -16,7 +16,14 @@ one definition of:
 - the checks on rule parameters (`validateHillParameters`,
   `validateResponseLimits`, …), which return `ValidationIssue`s;
 - the response formulas (`hillResponse`, `linearResponse`,
-  `aggregateResponse`, `mediateResponse`, …).
+  `aggregateResponse`, `mediateResponse`, …);
+- rules as a tree of types (`Hill`, `Aggregator`, `Mediator`,
+  `BehaviorRule`, …), with the direction of each signal and the kind of each
+  aggregator and mediator as type parameters, so that evaluating a rule
+  (`evaluateRule`) chooses its formulas at compile time and allocates nothing;
+- a simulator's own readers for the raw signals of a rule (`bindRule`);
+- the XML file format for rules (`readRules`, `writeRules`,
+  `validateRulesFile`).
 
 ```julia
 using BehaviorRules
@@ -26,6 +33,11 @@ hillResponse(0.5, 0.5, 4)                        # 0.5
 aggregateResponse("multivariate_hill", (1.0, 2.0))   # 0.75
 mediateResponse("decreasing_dominant", 0.0, 0.75, 0.0, 1.0, 5.0)   # 4.0
 throwOnError(validateHillParameters(0.5, -2; location="signal 'oxygen'"))   # ArgumentError
+
+rule = BehaviorRule("cycle entry", Mediator(; increasing=Branch([PartialHill("oxygen", 10, 2)], 3.0)))
+evaluateRule(rule, Dict("oxygen" => 10.0); base=1.0)   # 2.0
+writeRules("rules.xml", Rules([BehaviorRuleset("tumor", [rule])]))
+readRules("rules.xml")
 ```
 
 ## Installation

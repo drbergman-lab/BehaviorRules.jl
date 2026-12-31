@@ -11,8 +11,8 @@ transformed into a response, the responses that increase the behavior and
 those that decrease it are each combined by an aggregator, and a mediator
 turns the two results into the behavior's value or rate of change.
 
-The package is for programs that read, check, or evaluate such rules. It has
-three parts, all functions of plain strings and numbers:
+The package is for programs that read, check, or evaluate such rules. Its
+first three parts are functions of plain strings and numbers:
 
 - [Names](lib/names.md): the accepted signal types, aggregators, mediators,
   behavior types, and directions, with their canonical spellings.
@@ -21,7 +21,26 @@ three parts, all functions of plain strings and numbers:
 - [Response formulas](lib/formulas.md): the transformers, aggregators, and
   mediators, with defined results at the edges of their domains.
 
-[The rules](@ref) describes the parts of a rule and their formulas.
+The others hold whole rules:
+
+- [Rules as a tree](lib/tree.md): types for signals, rules, and rulesets, and
+  the evaluation of them.
+- [Evaluating rules in a simulator](lib/simulator.md): giving a rule the
+  simulator's readers, so that it is evaluated for every agent at every step
+  with no dispatch at run time and no allocation.
+- [Files and profiles](lib/files.md): reading and writing rules as XML, and
+  checking them against the part of the standard that one program accepts.
+
+[The rules](@ref) describes the parts of a rule and their formulas, and
+[The file format](@ref) describes the XML.
+
+```julia
+using BehaviorRules
+
+rules = readRules("rules.xml")
+rule = rules.rulesets[1].rules[1]
+evaluateRule(rule, Dict("oxygen" => 20.0, "pressure" => 0.1); base=0.001)
+```
 
 ## Installation
 

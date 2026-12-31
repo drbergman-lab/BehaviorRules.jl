@@ -5,4 +5,8 @@ using Test
     include("./NamesTests.jl")
     include("./ValidateTests.jl")
     include("./FormulaTests.jl")
+    include("./TreeTests.jl")
+    include("./EvaluateTests.jl")
+    include("./BoundTests.jl")
+    include("./XMLTests.jl")
 end

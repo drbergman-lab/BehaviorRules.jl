@@ -2,8 +2,8 @@
     BehaviorRules
 
 The specification of signal → behavior rules for agent-based models: the
-accepted names, checks on rule parameters, and the response formulas, as
-functions of plain strings and numbers.
+accepted names, checks on rule parameters, the response formulas, the rules
+as a tree of types, and the XML file format for them.
 """
 module BehaviorRules
 
@@ -11,5 +11,21 @@ include("errors.jl")
 include("names.jl")
 include("validate.jl")
 include("formulas.jl")
+#=
+Every shape of rule is its own type (see signals.jl). Only evaluation gains
+from that, so only evaluate.jl is compiled for each shape. The files between
+`@nospecialize` and `@specialize` make, read, check, rewrite, and write rules
+of any shape, and are compiled once.
+=#
+@nospecialize
+include("signals.jl")
+include("rules.jl")
+include("tree_support.jl")
+include("bind.jl")
+include("dead_cells.jl")
+include("profiles.jl")
+include("xml.jl")
+@specialize
+include("evaluate.jl")
 
 end
