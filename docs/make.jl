@@ -17,6 +17,7 @@ makedocs(;
         "Home" => "index.md",
         "The rules" => "rules.md",
         "The file format" => "format.md",
+        "The CSV format" => "csv.md",
         "Documentation" => [
             "lib/names.md",
             "lib/validate.md",
@@ -24,6 +25,7 @@ makedocs(;
             "lib/tree.md",
             "lib/simulator.md",
             "lib/files.md",
+            "lib/explore.md",
         ],
     ]
 )

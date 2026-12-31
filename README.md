@@ -23,7 +23,10 @@ one definition of:
   (`evaluateRule`) chooses its formulas at compile time and allocates nothing;
 - a simulator's own readers for the raw signals of a rule (`bindRule`);
 - the XML file format for rules (`readRules`, `writeRules`,
-  `validateRulesFile`).
+  `validateRulesFile`), and a CSV format with one row per signal, which
+  `readRules` and `writeRules` also use when the CSV package is loaded;
+- plots of a rule: an interactive HTML page (`exportInteractiveHTML`) and a
+  recipe for Plots.jl.
 
 ```julia
 using BehaviorRules

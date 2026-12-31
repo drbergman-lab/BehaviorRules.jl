@@ -28,11 +28,13 @@ The others hold whole rules:
 - [Evaluating rules in a simulator](lib/simulator.md): giving a rule the
   simulator's readers, so that it is evaluated for every agent at every step
   with no dispatch at run time and no allocation.
-- [Files and profiles](lib/files.md): reading and writing rules as XML, and
-  checking them against the part of the standard that one program accepts.
+- [Files and profiles](lib/files.md): reading and writing rules as XML or CSV,
+  and checking them against the part of the standard that one program accepts.
+- [Exploring rules](lib/explore.md): a rule's value at chosen signal values, an
+  interactive page of the rules in a file, and plots with Plots.jl.
 
-[The rules](@ref) describes the parts of a rule and their formulas, and
-[The file format](@ref) describes the XML.
+[The rules](@ref) describes the parts of a rule and their formulas,
+[The file format](@ref) describes the XML, and [The CSV format](@ref) the CSV.
 
 ```julia
 using BehaviorRules

@@ -3,7 +3,7 @@
 
 The specification of signal → behavior rules for agent-based models: the
 accepted names, checks on rule parameters, the response formulas, the rules
-as a tree of types, and the XML file format for them.
+as a tree of types, the XML and CSV file formats for them, and plots of them.
 """
 module BehaviorRules
 
@@ -24,7 +24,10 @@ include("tree_support.jl")
 include("bind.jl")
 include("dead_cells.jl")
 include("profiles.jl")
+include("files.jl")
 include("xml.jl")
+include("html.jl")
+include("sweep.jl")
 @specialize
 include("evaluate.jl")
 
