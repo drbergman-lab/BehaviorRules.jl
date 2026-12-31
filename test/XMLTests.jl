@@ -141,5 +141,5 @@ end
     #! the profile is checked on what could be read
     constant = _signalXML("""<signal type="constant"><value>1</value></signal>""")
     @test isempty(_report(constant))
-    @test kinds(_report(constant; profile=PHYSICELL_PROFILE)) == [(:error, :unsupported)]
+    @test kinds(_report(constant; profile=RuleProfile(; name="no constants", signal_types=collect(elementarySignalTypes())))) == [(:error, :unsupported)]
 end
