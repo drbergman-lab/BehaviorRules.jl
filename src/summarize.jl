@@ -1,0 +1,91 @@
+export summarizeRules
+
+#=
+A printed summary of rules: one indented line per rule, mediator, side, and
+signal, to read what a rules file says without reading its XML.
+=#
+
+"""
+    summarizeRules([io::IO=stdout,] rules)
+
+Print an indented summary of every rule in `rules` to `io`: the type of each
+rule, its mediator, the aggregator and max response of each side, and each
+signal with its parameters. `rules` is a [`Rules`](@ref), a vector of
+[`BehaviorRuleset`](@ref), or the path to a rules file, which is read with
+[`readRules`](@ref).
+
+# Examples
+```jldoctest
+julia> rule = BehaviorRule("cycle entry", Mediator(; increasing=Branch([PartialHill("oxygen", 10, 2)], 3.0)));
+
+julia> summarizeRules(Rules([BehaviorRuleset("tumor", [rule])]))
+cell_type: tumor
+  behavior "cycle entry"  [setter]
+    mediator: decreasing_dominant
+      increasing_signals  [aggregator=multivariate_hill, max_response=3.0]
+        signal "oxygen": PartialHill(half_max=10.0, hill_power=2.0)  [applies_to_dead=false]
+```
+"""
+summarizeRules(rules::Union{Rules,AbstractVector{BehaviorRuleset},AbstractString}) = summarizeRules(stdout, rules)
+summarizeRules(io::IO, path::AbstractString) = summarizeRules(io, readRules(path))
+summarizeRules(io::IO, rules::Rules) = summarizeRules(io, rules.rulesets)
+function summarizeRules(io::IO, rulesets::AbstractVector{BehaviorRuleset})
+    for (i, ruleset) in enumerate(rulesets)
+        i == 1 || println(io)
+        println(io, "cell_type: ", ruleset.cell_type)
+        for rule in ruleset.rules
+            _summarizeRule(io, rule, 1)
+        end
+    end
+end
+
+function _summarizeRule(io::IO, rule::BehaviorRule, depth::Int)
+    extras = [string(ruleType(rule))]
+    if ruleType(rule) != :setter
+        isnothing(rule.behavior_base) || push!(extras, "behavior_base=$(rule.behavior_base)")
+        isnothing(rule.behavior_saturation) || push!(extras, "behavior_saturation=$(rule.behavior_saturation)")
+    end
+    println(io, "  "^depth, "behavior \"", rule.behavior, "\"  [", join(extras, ", "), "]")
+    _summarizeSignal(io, rule.mediator, depth + 1)
+end
+
+function _summarizeSignal(io::IO, m::Mediator, depth::Int)
+    suffix = isnothing(m.base_value) ? "" : "  [base_value=$(m.base_value)]"
+    println(io, "  "^depth, "mediator: ", mediatorType(m), suffix)
+    for (branch, label) in ((m.increasing, "increasing_signals"), (m.decreasing, "decreasing_signals"))
+        isempty(branch.aggregator.inputs) && continue
+        extras = ["aggregator=$(aggregatorType(branch.aggregator))"]
+        isnothing(branch.max_response) || push!(extras, "max_response=$(branch.max_response)")
+        println(io, "  "^(depth + 1), label, "  [", join(extras, ", "), "]")
+        for input in branch.aggregator.inputs
+            _summarizeSignal(io, input, depth + 2)
+        end
+    end
+end
+
+function _summarizeSignal(io::IO, a::Aggregator, depth::Int)
+    println(io, "  "^depth, "nested aggregator  [aggregator=", aggregatorType(a), "]")
+    for input in a.inputs
+        _summarizeSignal(io, input, depth + 1)
+    end
+end
+
+_summarizeSignal(io::IO, s::ConstantSignal, depth::Int) = println(io, "  "^depth, "constant ", s.value)
+
+function _summarizeSignal(io::IO, s::AbstractSignal, depth::Int)
+    e = _elementary(s)
+    if isnothing(e)
+        #! a transformer of another signal: its own line, then what it transforms
+        println(io, "  "^depth, _describeTransformer(s), " of")
+        return _summarizeSignal(io, s.input, depth + 1)
+    end
+    reference = isnothing(e.reference) ? "" : ", reference=$(_directionName(isIncreasing(e.reference))) from $(e.reference.value)"
+    println(io, "  "^depth, "signal \"", e.raw.name, "\": ", _describeTransformer(s),
+            "  [applies_to_dead=", e.raw.applies_to_dead, reference, "]")
+end
+
+_describeTransformer(s::PartialHill) = "PartialHill(half_max=$(s.half_max), hill_power=$(s.hill_power))"
+_describeTransformer(s::Hill) = "Hill(half_max=$(s.half_max), hill_power=$(s.hill_power))"
+_describeTransformer(::Union{RawSignal,Reference}) = "Identity"
+_describeTransformer(s::Linear) = "Linear($(_directionName(isIncreasing(s))), signal_min=$(s.signal_min), signal_max=$(s.signal_max))"
+_describeTransformer(s::Heaviside) = "Heaviside($(_directionName(isIncreasing(s))), threshold=$(s.threshold))"

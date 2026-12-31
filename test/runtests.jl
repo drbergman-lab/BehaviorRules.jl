@@ -14,5 +14,6 @@ using Test
     include("./SweepTests.jl")
     include("./RecipesTests.jl")
     include("./HTMLTests.jl")
+    include("./SummarizeTests.jl")
     include("./MultiSignalTests.jl")
 end

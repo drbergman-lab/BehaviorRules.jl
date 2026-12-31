@@ -4,13 +4,23 @@ CollapsedDocStrings = true
 
 # Exploring rules
 
-What a rule does, away from a simulation: its value at signal values you
-choose, a page for the browser, and plots.
+What a rule says and does, away from a simulation: a printed summary, its
+value at signal values you choose, a page for the browser, and plots.
 
 A rule may leave its base value and max responses to the simulator.
 [`evaluateBehavior`](@ref) fills in placeholders for them and lets you replace
 them per call; [`evaluateRule`](@ref) evaluates a rule as a simulator does. Both
 are on the page [Rules as a tree](tree.md).
+
+## As text
+
+[`summarizeRules`](@ref) prints the rules of a file, or rules already read, as
+an indented list: each rule with its type and mediator, each side with its
+aggregator and max response, and each signal with its parameters.
+
+```julia
+summarizeRules("cell_rules.xml")
+```
 
 ## In the browser
 
@@ -51,7 +61,7 @@ RecipesBase, which Plots brings with it.
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["html.jl"]
+Pages = ["summarize.jl", "html.jl"]
 ```
 
 ## Sweeps
