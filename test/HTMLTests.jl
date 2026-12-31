@@ -69,6 +69,15 @@ end
     end
 end
 
+@testset "exportInteractiveHTML — each transformer" begin
+    signals = [PartialHill("x", 1, 2), Hill("x", 1, 2), Linear("x", 0, 1), Heaviside("x", 1), RawSignal("x")]
+    rules = [BehaviorRuleset("c", [BehaviorRule("b", Mediator(; increasing=Branch(signals, 1)))])]
+    html = read(exportInteractiveHTML(joinpath(_HTML_DIR, "transformers.html"), rules), String)
+    for type in elementarySignalTypes()
+        @test occursin("\"transformer\":\"$type\"", html)
+    end
+end
+
 @testset "JSON text" begin
     json(x) = sprint(BehaviorRules._writeJSON, x)
     @test json(Any[nothing, true, 1, 0.5, Inf, :sum]) == "[null,true,1,0.5,null,\"sum\"]"

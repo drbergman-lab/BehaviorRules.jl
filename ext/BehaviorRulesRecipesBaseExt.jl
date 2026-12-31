@@ -61,7 +61,7 @@ of change `r`; for setters it's the behavior value `b'`.
                                      b_min=b_min, b_base=b_base, b_max=b_max)
         xguide --> xname
         yguide --> yname
-        title  --> _titleFor(rule; varies=vary)
+        title  --> _titleFor(rule)
         seriestype --> :heatmap
         return xs, ys, zs
 
@@ -77,9 +77,6 @@ _yguide(b::BehaviorRule) = ruleType(b) == :setter ? b.behavior : "d($(b.behavior
 _signalLabel(b::BehaviorRule) = string(mediatorType(b.mediator), " / ",
                                    isempty(b.mediator.increasing.aggregator.inputs) ? "" : aggregatorType(b.mediator.increasing.aggregator))
 
-function _titleFor(b::BehaviorRule; varies=nothing)
-    base = "$(b.behavior) [$(ruleType(b))]"
-    return varies === nothing ? base : base
-end
+_titleFor(b::BehaviorRule) = "$(b.behavior) [$(ruleType(b))]"
 
 end # module
