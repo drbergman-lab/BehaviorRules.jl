@@ -1,4 +1,4 @@
-export RuleProfile, FULL_PROFILE, PHYSICELL_PROFILE, validateRules
+export RuleProfile, FULL_PROFILE, validateRules
 
 """
     RuleProfile(; name, signal_types, aggregators, mediators, behavior_types, references,
@@ -18,7 +18,7 @@ The part of the rules standard that one program accepts, for
 - `signal_name`, `behavior_name`: functions that say whether the program knows
   a raw signal or a behavior by that name.
 
-See [`FULL_PROFILE`](@ref) and [`PHYSICELL_PROFILE`](@ref).
+[`FULL_PROFILE`](@ref) is the profile with every default.
 """
 Base.@kwdef struct RuleProfile
     name::String = "full"
@@ -39,14 +39,6 @@ end
 The [`RuleProfile`](@ref) that accepts the whole standard.
 """
 const FULL_PROFILE = RuleProfile()
-
-"""
-    PHYSICELL_PROFILE
-
-The [`RuleProfile`](@ref) of rules that PhysiCell reads: no constant signals
-and no transformer of another signal.
-"""
-const PHYSICELL_PROFILE = RuleProfile(; name="PhysiCell", signal_types=collect(_ELEMENTARY_TYPES), composition=false)
 
 """
     validateRules(rules::Rules; profile::RuleProfile=FULL_PROFILE) -> Vector{ValidationIssue}

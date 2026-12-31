@@ -51,9 +51,11 @@ end
 
 @testset "validateRules and profiles" begin
     kinds(issues) = [(i.severity, i.kind) for i in issues]
+    #! a profile like a program that has neither constants nor a transformer of another signal
+    limited = RuleProfile(; name="limited", signal_types=collect(elementarySignalTypes()), composition=false)
     plain = BehaviorRule("b", Mediator(; increasing=Branch([Hill("x", 1, 2), Reference("y", 1)], 2.0), base_value=1.0))
     @test isempty(validateRules(Rules([BehaviorRuleset("c", [plain])])))
-    @test isempty(validateRules(Rules([BehaviorRuleset("c", [plain])]); profile=PHYSICELL_PROFILE))
+    @test isempty(validateRules(Rules([BehaviorRuleset("c", [plain])]); profile=limited))
 
     @test kinds(validateRules(BehaviorRule("b", Mediator()))) == [(:warning, :no_signals)]
     duplicated = Rules([BehaviorRuleset("c", [plain, plain]), BehaviorRuleset("c", BehaviorRule[])])
@@ -69,7 +71,7 @@ end
 
     composed = BehaviorRule("b", Mediator(; increasing=Branch([Linear(Hill("x", 1, 2), 0, 1), ConstantSignal(1), Hill(Reference("y", 1), 2, 2)]), base_value=1.0))
     @test isempty(validateRules(composed))
-    @test length(validateRules(composed; profile=PHYSICELL_PROFILE)) == 2
+    @test length(validateRules(composed; profile=limited)) == 2
     strict = RuleProfile(; name="strict", aggregators=["sum"], mediators=["neutral"], behavior_types=["accumulator"], references=false,
                          nesting=false, signal_types=["linear"], signal_name=(==("x")), behavior_name=(==("a")))
     issues = validateRules(nested(0.5); profile=strict)
