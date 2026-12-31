@@ -51,9 +51,9 @@ function _rulesFromRows(rows)
             (_CSVBranch(), _CSVBranch())
         end
         branch = response == "decreases" ? decreasing : increasing
-        #! an empty max response is one left to the simulator, as writeRules writes it
-        max_response = ismissing(row.max_response) ? nothing : row.max_response
-        @assert isempty(branch.inputs) || branch.max_response == max_response "The rows for cell type $(cell_type) and behavior $(behavior) give two max responses for '$(response)': $(branch.max_response) and $(max_response)."
+        max_response = row.max_response
+        ismissing(max_response) && throw(ArgumentError("The following CSV row has no max_response, which every row must give:\n\t$(_rowText(row))"))
+        @assert isnothing(branch.max_response) || branch.max_response == max_response "The rows for cell type $(cell_type) and behavior $(behavior) give two max responses for '$(response)': $(branch.max_response) and $(max_response)."
         branch.max_response = max_response
         push!(branch.inputs, signal)
     end
