@@ -110,7 +110,7 @@ end
         writeRules(path, Rules(); force=true)
         @test isempty(_rows(path))
         #! the extension of the file says which format it is in
-        capitals, xml = joinpath(dir, "RULES.CSV"), joinpath(dir, "rules.xml")
+        capitals, xml = joinpath(dir, "CAPITALS.CSV"), joinpath(dir, "rules.xml")
         @test _rows(writeRules(capitals, rules)) == ["c,x,increases (identity),b,1.0,,,0"]
         @test startswith(read(writeRules(xml, rules), String), "<?xml")
         @test readRules(capitals) == readRules(xml) == rules
@@ -137,6 +137,8 @@ end
 
     #! a max response that is left to the simulator is an empty column
     @test (@test_logs (:info,) (:warn, r"no max_response") match_mode=:any _exported(_increasing([elementary], nothing))) == ["c,pressure,increases,b,,0.5,4.0,0"]
+    @test _readCSV("c,pressure,increases,b,,0.5,4.0,0\n") == _increasing([elementary], nothing)
+    @test_throws AssertionError _readCSV("c,x,increases,b,,0.5,4.0,0\nc,y,increases,b,2.0,0.5,4.0,0\n")
 end
 
 @testset "a signal with no row" begin
