@@ -28,10 +28,36 @@ const _COLUMNS = (cell_type=String, signal=String, response=String, behavior=Str
                   p₁=Float64, p₂=Float64, applies_to_dead=Bool)
 
 function BehaviorRules._readCSV(path::String)
-    file = CSV.File(path; header=collect(keys(_COLUMNS)), types=collect(values(_COLUMNS)), comment="//",
-                    truestrings=["true", "True", "TRUE", "1"], falsestrings=["false", "False", "FALSE", "0"])
-    return _rulesFromRows([map(name -> getproperty(row, name), NamedTuple{keys(_COLUMNS)}(keys(_COLUMNS))) for row in file])
+    rows = _readRows(path; types=collect(values(_COLUMNS)),
+                     truestrings=["true", "True", "TRUE", "1"], falsestrings=["false", "False", "FALSE", "0"])
+    header = findfirst(_isHeaderRow, rows)
+    if !isnothing(header)
+        #! read again as text: the names of the number columns did not parse as numbers
+        row = _readRows(path; types=String)[header]
+        throw(ArgumentError("The following CSV row looks like a header row, which a CSV file of rules does not have. Delete the row or start it with '//' to make it a comment:\n\t$(_rowText(row))"))
+    end
+    return _rulesFromRows(rows)
 end
+
+function _readRows(path::String; kwargs...)
+    file = CSV.File(path; header=collect(keys(_COLUMNS)), comment="//", kwargs...)
+    return [map(name -> getproperty(row, name), NamedTuple{keys(_COLUMNS)}(keys(_COLUMNS))) for row in file]
+end
+
+#=
+Whether a row holds the names of the first columns rather than a rule. Only
+`cell_type` and `signal` are compared, because the names of the others vary. A
+cell type and a signal can have these names too, so a row with a response that
+a rule can have is not a header.
+=#
+function _isHeaderRow(row)
+    _columnName(row.cell_type) == "celltype" && _columnName(row.signal) == "signal" || return false
+    return ismissing(row.response) || !startswith(row.response, r"increases|decreases")
+end
+
+# "Cell type" -> "celltype" and "(s₁) signal (s₂)" -> "signal", as in the comment that _exportCSV writes
+_columnName(::Missing) = ""
+_columnName(name::AbstractString) = replace(lowercase(name), r"\([^)]*\)|[\s_-]" => "")
 
 function _rulesFromRows(rows)
     #! cell types and behaviors keep the order they first appear in
@@ -40,7 +66,7 @@ function _rulesFromRows(rows)
     branches = Dict{Tuple{String,String},NTuple{2,_CSVBranch}}()
     for row in rows
         cell_type, behavior = row.cell_type, row.behavior
-        @assert !ismissing(row.applies_to_dead) "The following CSV row is missing applies_to_dead. The row is likely missing a column:\n\t$(_rowText(row))"
+        ismissing(row.applies_to_dead) && throw(ArgumentError("The following CSV row is missing applies_to_dead. The row is likely missing a column:\n\t$(_rowText(row))"))
         response, signal = _showRowsOnError(() -> _signalFromRow(row), (row,))
         if !haskey(behaviors, cell_type)
             push!(cell_types, cell_type)

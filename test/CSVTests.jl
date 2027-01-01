@@ -57,8 +57,6 @@ end
 end
 
 @testset "rows that are not rules" begin
-    #! the last column is missing
-    @test_throws AssertionError _readCSV("c,x,increases,b,0,0.5,4\n")
     @test_throws AssertionError _readCSV("c,x,increases,b,1.0,0.5,4.0,0\nc,y,increases,b,2.0,0.5,4.0,0\n")
     @test_throws AssertionError _readCSV("c,x,raises,b,1.0,0.5,4.0,0\n")
     @test_throws AssertionError _readCSV("c,x,increases (heaviside),b,1.0,0.5,4.0,0\n")
@@ -99,6 +97,39 @@ end
     decreasing = "c,x,decreases (linear),b,2.0,0.5,1.5,0"
     text = message(good, decreasing, "c,z,increases,other,1.0,0.5,4.0,0", "d,z,increases,b,1.0,0.5,4.0,0")
     @test endswith(text, "in the CSV:\n\t$good\n\t$decreasing")
+end
+
+@testset "a header row" begin
+    message(text) = try
+        _readCSV(text)
+        ""
+    catch err
+        err isa ArgumentError ? err.msg : rethrow()
+    end
+    good = "default,pressure,decreases,cycle entry,0.0,0.5,4,0"
+    for header in ("cell_type,signal,response,behavior,saturation_value,half_max,hill_power,applies_to_dead",
+                   "cell_type,signal,response,behavior,max_response,p₁,p₂,applies_to_dead",
+                   "Cell Type,Signal,Direction,Behavior,Max Response,Half Max,Hill Power,Applies To Dead",
+                   "cell_type,(s₁) signal (s₂),response (s₃),behavior,max_response,p₁,p₂,applies_to_dead")
+        for text in (header, "$header\n$good\n", "// a comment\n\n$header\n$good\n", "$good\n$header\n")
+            msg = message(text)
+            @test all(occursin(msg), ["looks like a header row", "Delete the row", "'//'"])
+            @test endswith(msg, "\n\t$header")
+            @test !occursin("missing a column", msg)
+        end
+        @test _readCSV("// $header\n$good\n") == _readCSV(good)
+    end
+    @test occursin("looks like a header row", message("cell_type,signal,response,behavior\n$good\n"))
+    #! a cell type and a signal can have the names of their columns
+    @test _readCSV("cell_type,signal,increases,b,1.0,0.5,4.0,0\n") ==
+          Rules([BehaviorRuleset("cell_type", [BehaviorRule("b", Mediator(; increasing=Branch([PartialHill("signal", 0.5, 4)], 1)))])])
+end
+
+@testset "a row that is missing a column" begin
+    for row in ("c,x,increases,b,0,0.5,4", "default,pressure,decreases,cycle entry,0.0,0.5")
+        @test_throws ArgumentError _readCSV("$row\n")
+        @test_throws "is missing applies_to_dead. The row is likely missing a column:\n\t" _readCSV("$row\n")
+    end
 end
 
 @testset "without the CSV package" begin

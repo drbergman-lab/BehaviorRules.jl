@@ -1,7 +1,8 @@
 # The CSV format
 
 Rules can also be stored as a CSV file with one row per signal. The file has no
-header row, and lines that start with `//` are comments.
+header row, and lines that start with `//` are comments. Reading a file with a
+header row is an error: delete the row, or start it with `//`.
 
 ```
 // cell_type,signal,response,behavior,max_response,p₁,p₂,applies_to_dead
