@@ -126,7 +126,7 @@ end
 end
 
 @testset "a row that is missing a column" begin
-    for row in ("c,x,increases,b,0,0.5,4", "default,pressure,decreases,cycle entry,0.0,0.5")
+    for row in ("c,x,increases,b,0,0.5,4", "default,pressure,decreases,cycle entry,0.0,0.5", ",x,increases,b,0,0.5,4")
         @test_throws ArgumentError _readCSV("$row\n")
         @test_throws "is missing applies_to_dead. The row is likely missing a column:\n\t" _readCSV("$row\n")
     end

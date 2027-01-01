@@ -56,8 +56,7 @@ function _isHeaderRow(row)
 end
 
 # "Cell type" -> "celltype" and "(s₁) signal (s₂)" -> "signal", as in the comment that _exportCSV writes
-_columnName(::Missing) = ""
-_columnName(name::AbstractString) = replace(lowercase(name), r"\([^)]*\)|[\s_-]" => "")
+_columnName(name) = replace(lowercase(coalesce(name, "")), r"\([^)]*\)|[\s_-]" => "")
 
 function _rulesFromRows(rows)
     #! cell types and behaviors keep the order they first appear in
