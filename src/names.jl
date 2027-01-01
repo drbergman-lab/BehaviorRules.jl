@@ -218,3 +218,10 @@ behaviorTypes() = _BEHAVIOR_TYPES
 Return the canonical directions of a signal or reference. The default is the first.
 """
 directions() = _DIRECTIONS
+
+# Reject `grad(substrate)`, which PhysiCell allows as a name for the gradient of a substrate.
+function _checkSignalName(name::AbstractString)
+    gradient = match(r"^\s*grad\((.+)\)\s*$", name)
+    isnothing(gradient) && return
+    throw(ArgumentError("Unrecognized signal '$(strip(name))'. PhysiCell allows this name, but BehaviorRules does not. Write '$(strip(gradient[1])) gradient' instead."))
+end

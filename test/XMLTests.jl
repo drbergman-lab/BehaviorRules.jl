@@ -50,6 +50,22 @@ _signal(text) = only(only(only(_read(_signalXML(text)).rulesets).rules).mediator
     end
 end
 
+@testset "grad(x) is not a signal name" begin
+    hill(name) = """<signal name="$name"><half_max>2</half_max><hill_power>3</hill_power></signal>"""
+    nested = """<signal type="aggregator">$(hill("grad(growth factor)"))</signal>"""
+    for (signal, substrate) in (hill("grad(oxygen)") => "oxygen", """<signal name="grad(glucose)" type="identity"/>""" => "glucose", nested => "growth factor")
+        expected = ["behavior 'b' of cell type 'c'", "Unrecognized signal 'grad($substrate)'", "PhysiCell allows", "'$substrate gradient'"]
+        @test_throws expected _read(_signalXML(signal))
+        issue = only(_report(_signalXML(signal)).issues)
+        @test issue.severity == :error && occursin("grad($substrate)", issue.message)
+    end
+    @test_throws "Write 'oxygen gradient'" RawSignal("grad(oxygen)")
+    #! only that pattern is rejected
+    for name in ("oxygen gradient", "gradient of oxygen", "grad oxygen", "gradual(x) change")
+        @test _signal("""<signal name="$name" type="identity"/>""") == RawSignal(name)
+    end
+end
+
 @testset "defaults and spellings when reading" begin
     rule = only(only(_read(_behaviorXML("""<increasing_signals><signal name="x"><half_max>2</half_max><hill_power>3</hill_power></signal></increasing_signals>""")).rulesets).rules)
     @test rule == BehaviorRule("b", Mediator(; increasing=Branch([PartialHill("x", 2, 3)])))
