@@ -27,6 +27,7 @@ include("profiles.jl")
 include("files.jl")
 include("xml.jl")
 include("html.jl")
+include("show.jl")
 include("summarize.jl")
 include("sweep.jl")
 @specialize

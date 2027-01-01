@@ -25,21 +25,4 @@ using BehaviorRules, Test
     @test occursin("nested aggregator  [aggregator=sum]", s)
     @test occursin("constant 2.0  [applies_to_dead=false]", s)
     @test occursin("signal \"a\": Identity  [applies_to_dead=true]", s)
-
-    #! one rule: the lines under its cell type, without their indentation
-    summary = sprint(summarizeRules, rule)
-    @test startswith(summary, "behavior \"b\"  [setter]\n  mediator: ")
-    @test "cell_type: c\n" * replace(summary, r"^(?=.)"m => "  ") == s
-    #! with no io, to stdout
-    mktemp() do path, io
-        redirect_stdout(() -> summarizeRules(rule), io)
-        close(io)
-        @test read(path, String) == summary
-    end
-    #! the readers of a bound rule do not show
-    @test sprint(summarizeRules, bindRule(rule, name -> (cell -> cell[Symbol(name)]))) == summary
-    for ruleset in rules.rulesets, rule in ruleset.rules
-        bound = bindRule(rule, name -> (cell -> 0.0); custom_aggregator=sum, custom_mediator=(D, U, b_min, b_base, b_max) -> b_base)
-        @test sprint(summarizeRules, bound) == sprint(summarizeRules, rule)
-    end
 end

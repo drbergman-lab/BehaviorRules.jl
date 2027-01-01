@@ -22,14 +22,31 @@ aggregator and max response, and each signal with its parameters.
 summarizeRules("cell_rules.xml")
 ```
 
-Given one [`BehaviorRule`](@ref), it prints that rule alone, without the cell
-type and starting at no indentation, to go under a heading of your own. A rule
-returned by [`bindRule`](@ref) prints the same as the rule it was made from.
+Rules also print themselves, as with `println(rules)` or at the REPL. A
+[`BehaviorRule`](@ref) is a box with its mediator and the signals of each side:
 
-```julia
-rule = readRules("cell_rules.xml")[1].rules[1]
-summarizeRules(rule)
+```jldoctest; setup = :(using BehaviorRules)
+julia> BehaviorRule("cycle entry", Mediator(; decreasing=Branch([PartialHill("pressure", 0.5, 4)], 0.0), increasing=Branch([PartialHill(Reference("oxygen", 5), 21.5, 4)], 3.0)))
+Setter of cycle entry:
+########################################################################
+#  decreasing_dominant mediator (min ≤ base ≤ max) = (0 ≤ base ≤ 3)    #
+#  ----------------------------------------------------------------    #
+#  > Decreasing signal                                                 #
+#  multivariate_hill aggregator with 1 signal:                         #
+#    [1] Partial Hill on pressure with γ=0.5 and n=4                   #
+#                                                                      #
+#  > Increasing signal                                                 #
+#  multivariate_hill aggregator with 1 signal:                         #
+#    [1] Partial Hill on increasing oxygen from 5 with γ=16.5 and n=4  #
+########################################################################
 ```
+
+`min`, `base`, or `max` in place of a number is a value that the rule leaves to
+the simulator. `γ` is the half max and `n` the Hill power; for a signal `from` a
+reference, `γ` is the distance from the reference to the half max.
+
+A [`BehaviorRuleset`](@ref) prints its cell type and then each of its rules, and
+[`Rules`](@ref) prints each of its rulesets.
 
 ## In the browser
 
