@@ -72,6 +72,11 @@ increasing signals act, with `b₋ ≤ b₀ ≤ b₊`. See [`mediateResponse`](@
 | `accumulator` | the rate of change of the behavior: a positive rate moves it toward a saturation value at or above its base, a negative rate back toward the base |
 | `attenuator`  | as `accumulator`, with a saturation value at or below the base |
 
+Over a time `dt`, an accumulator or attenuator takes the behavior from `y` to
+`e + (y − e)·exp(−|r|·dt)`, where `r` is the rate and `e` is the saturation
+value if `r` is positive and the base if it is negative. See
+[`advanceRule`](@ref).
+
 ## Names
 
 Every name is matched without regard to case, spaces, underscores, or

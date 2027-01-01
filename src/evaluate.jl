@@ -1,4 +1,4 @@
-export evaluateSignal, evaluateRule, evaluateBehavior
+export evaluateSignal, evaluateRule, advanceRule, evaluateBehavior
 
 #=
 Evaluate a rule from the formulas. There is one evaluator. The direction of
@@ -112,6 +112,61 @@ julia> evaluateRule(rule, Dict("oxygen" => 10.0); base=1.0)
 """
 @inline evaluateRule(rule::BehaviorRule, context; base::Union{Nothing,Real}=nothing) = evaluateRule(rule, context, base)
 @inline evaluateRule(rule::BehaviorRule, context, base::Union{Nothing,Real}) = _mediate(rule.mediator, context, _fallbackBase(rule, base))
+
+#=
+The behavior moves at `rate` toward the endpoint that the sign of the rate
+selects: the exact solution of dy/dt = |rate|·(endpoint − y) after `dt`.
+=#
+@inline function _moveBehavior(rate::Float64, current::Float64, dt::Float64, base::Float64, saturation::Float64)
+    iszero(rate) && return current # exactly, without the rounding of the formula
+    endpoint = rate < 0 ? base : saturation
+    return endpoint + (current - endpoint) * exp(-abs(rate) * dt)
+end
+
+@inline _endpoint(value::Real, ::String) = Float64(value)
+_endpoint(::Nothing, problem::String) = throw(ArgumentError(problem))
+
+"""
+    advanceRule(rule::BehaviorRule, context, current::Real, dt::Real; base=nothing) -> Float64
+    advanceRule(rule::BehaviorRule, context, current::Real, dt::Real, base) -> Float64
+
+Return the value of the behavior of `rule` after a time `dt`, given its
+`current` value. This is the value for a simulator to set, whatever the type
+of the rule:
+
+- `:setter`: the value of [`evaluateRule`](@ref). `current` and `dt` have no
+  effect.
+- `:accumulator` or `:attenuator`: `e + (current - e) * exp(-abs(r) * dt)`,
+  where `r` is the rate from [`evaluateRule`](@ref). The endpoint `e` is the
+  `behavior_saturation` of the rule when `r` is positive and its
+  `behavior_base` when `r` is negative. A rate of `0` returns `current`.
+
+`context` and `base` are as in [`evaluateRule`](@ref): `base` is the
+behavior's value for the cell type, which is also the endpoint of a rate whose
+rule has no `behavior_base`. An accumulator or attenuator needs both endpoints
+and throws an `ArgumentError` without them, whatever its rate. When one of them
+comes from `base`, check the two with [`validateBehaviorEndpoints`](@ref)
+before the simulation starts.
+
+`dt` is in the time unit of the rate. The rate is taken as constant over `dt`,
+so two steps at the same rate give the same value as one step of twice the
+length, and the behavior never passes the endpoint.
+
+# Examples
+```jldoctest
+julia> rule = BehaviorRule("speed", Mediator(; increasing=Branch(["oxygen"], 0.5; kind=:sum)); type=:accumulator, behavior_saturation=4.0);
+
+julia> advanceRule(rule, Dict("oxygen" => 1.0), 2.0, 2log(2); base=1.0) # the rate is 0.5, so half of the way to 4
+3.0
+```
+"""
+@inline advanceRule(rule::BehaviorRule, context, current::Real, dt::Real; base::Union{Nothing,Real}=nothing) = advanceRule(rule, context, current, dt, base)
+@inline advanceRule(rule::BehaviorRule{:setter}, context, ::Real, ::Real, base::Union{Nothing,Real}) = evaluateRule(rule, context, base)
+@inline function advanceRule(rule::BehaviorRule, context, current::Real, dt::Real, base::Union{Nothing,Real})
+    behavior_base = _endpoint(something(rule.behavior_base, Some(base)), "The rule has no behavior base. Give it a behavior_base or pass `base` to advanceRule.")
+    saturation = _endpoint(rule.behavior_saturation, "The rule has no behavior_saturation, which advanceRule needs for an accumulator or attenuator.")
+    return _moveBehavior(evaluateRule(rule, context, base), Float64(current), Float64(dt), behavior_base, saturation)
+end
 
 # Placeholders for a rule that leaves these to the simulator, so that it can still be explored.
 const _DEFAULT_B_MIN  = 0.1

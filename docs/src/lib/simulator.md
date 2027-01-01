@@ -23,10 +23,15 @@ live = bindRule(rule, name -> get(readers, name, nothing))
 dead = deadCellRule(live)   # `nothing` if none of its signals apply to dead cells
 
 # for every live cell, at every step
-evaluateRule(live, cell; base=base_value_of_the_behavior)
+cell.speed = advanceRule(live, cell, cell.speed, dt; base=cell_type_speed)
 # for every dead cell, at every step
-isnothing(dead) || evaluateRule(dead, cell; base=base_value_of_the_behavior)
+isnothing(dead) || (cell.speed = advanceRule(dead, cell, cell.speed, dt; base=cell_type_speed))
 ```
+
+[`advanceRule`](@ref) returns the next value of the behavior for every type of
+rule, so a simulator reads the signals and the current value, and sets what it
+gets back. [`evaluateRule`](@ref) returns the result of the mediator instead,
+which is a rate for an accumulator or attenuator.
 
 Bind once per rule, before the simulation starts. Each distinct shape of
 rule is compiled once, the first time it is evaluated. A rule without readers

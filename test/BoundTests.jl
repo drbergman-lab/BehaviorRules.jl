@@ -92,6 +92,24 @@ end
     @test evaluateRule(checkBound(BehaviorRule("b", Mediator()); base=6.0), _CELL; base=6.0) == 6.0
 end
 
+# As `evaluateBound` and `allocations`, for a step of a simulation.
+advanceBound(bound, cell, current, dt, base) = advanceRule(bound, cell, current, dt; base=base)
+advanceAllocations(bound, cell, current, dt, base) = (advanceBound(bound, cell, current, dt, base); @allocated advanceBound(bound, cell, current, dt, base))
+
+@testset "bound rules — advancing a behavior" begin
+    mediator = Mediator(; increasing=Branch([Hill("oxygen", 5, 2), RawSignal("damage", true)], 2.0))
+    for kwargs in ((;), (; type=:accumulator, behavior_base=0.5, behavior_saturation=3.0), (; type=:attenuator, behavior_saturation=0.0))
+        rule = BehaviorRule("b", mediator; kwargs...)
+        bound = bindRule(rule, cellAccessor)
+        #! binding and the reduction to a dead cell keep the endpoints
+        for (r, b) in ((rule, bound), (deadCellRule(rule), deadCellRule(bound)))
+            @test advanceBound(b, _CELL, 1.0, 0.1, 1.0) ≈ advanceRule(r, _CELL_VALUES, 1.0, 0.1; base=1.0)
+            @test (@inferred advanceBound(b, _CELL, 1.0, 0.1, 1.0)) isa Float64
+            @test advanceAllocations(b, _CELL, 1.0, 0.1, 1.0) == 0
+        end
+    end
+end
+
 @testset "bound rules — nested signals" begin
     inner = Mediator(; kind=:neutral, decreasing=Branch([Hill("pressure", 0.5, 2)], 0.0), increasing=Branch([Linear("damage", 0, 1)], 1.0), base_value=0.5)
     nested = Aggregator([Hill("oxygen", 5, 2), Aggregator([Heaviside("contacts", 1), ConstantSignal(0.5)]; kind=:mean), inner]; kind=:product)
