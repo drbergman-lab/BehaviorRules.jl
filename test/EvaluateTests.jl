@@ -49,6 +49,46 @@ end
     @test rawSignalNames(Rules([BehaviorRuleset("c", [both(:neutral), rate])])) == ["down", "up"]
 end
 
+@testset "advanceRule" begin
+    #! a setter gives the value of the rule, whatever the current value and the time step
+    setter = BehaviorRule("b", Mediator(; increasing=Branch(["x"], 5.0; kind=:sum)))
+    for (current, dt) in ((0.0, 0.1), (100, 6))
+        @test advanceRule(setter, Dict("x" => 0.5), current, dt; base=1.0) === 3.0
+    end
+    @test_throws ArgumentError advanceRule(setter, Dict("x" => 0.5), 1.0, 0.1)
+
+    #! the rate is `x`, so that a test can choose it
+    rateRule(type; kwargs...) = BehaviorRule("b", Mediator(; kind=:neutral, increasing=Branch(["x"], 1.0; kind=:sum)); type, kwargs...)
+    for (type, low, high) in ((:accumulator, 1.0, 5.0), (:attenuator, 5.0, 1.0))
+        rule = rateRule(type; behavior_base=low, behavior_saturation=high)
+        advance(rate, current, dt) = advanceRule(rule, Dict("x" => rate), current, dt)
+        #! toward the saturation value at a positive rate, and the base at a negative one
+        @test advance(log(2), 3.0, 1.0) ≈ (3.0 + high) / 2
+        @test advance(-log(2), 3.0, 1.0) ≈ (3.0 + low) / 2
+        @test advance(0.0, 0.3, 1.0) === 0.3
+        @test advance(0.7, 3.0, 0.0) === 3.0
+        @test advance(1e6, 3.0, 1.0) == high && advance(-1e6, 3.0, 1.0) == low
+        #! it stays at the endpoint, and returns to it from beyond
+        @test advance(0.7, high, 1.0) === high
+        @test advance(log(2), 2high - 3.0, 1.0) ≈ (2high - 3.0 + high) / 2
+        #! two steps are one of twice the length
+        @test advance(0.3, advance(0.3, 3.0, 0.5), 0.5) ≈ advance(0.3, 3.0, 1.0)
+    end
+
+    #! an omitted behavior base is the value for the cell type, and one that is given wins over it
+    down = Dict("x" => -log(2))
+    @test advanceRule(rateRule(:accumulator; behavior_saturation=5), down, 3, 1; base=2) ≈ 2.5
+    @test advanceRule(rateRule(:accumulator; behavior_base=1, behavior_saturation=5), down, 3, 1; base=2) ≈ 2.0
+    #! which does not change the rate
+    @test advanceRule(rateRule(:accumulator; behavior_saturation=5), Dict("x" => 0.0), 3, 1; base=2) === 3.0
+
+    #! both endpoints are needed, even if the rate does not use them
+    for rate in (-1.0, 0.0, 1.0)
+        @test_throws "behavior_saturation" advanceRule(rateRule(:accumulator), Dict("x" => rate), 3.0, 1.0; base=1.0)
+        @test_throws "behavior_base" advanceRule(rateRule(:accumulator; behavior_saturation=5), Dict("x" => rate), 3.0, 1.0)
+    end
+end
+
 @testset "deadCellRule" begin
     alive(name) = Hill(RawSignal(name, false), 1, 2)
     dead(name) = Hill(RawSignal(name, true), 1, 2)

@@ -21,6 +21,8 @@ one definition of:
   `BehaviorRule`, …), with the direction of each signal and the kind of each
   aggregator and mediator as type parameters, so that evaluating a rule
   (`evaluateRule`) chooses its formulas at compile time and allocates nothing;
+- the next value of a behavior over a time step (`advanceRule`), whether its
+  rule sets the behavior or moves it at a rate;
 - a simulator's own readers for the raw signals of a rule (`bindRule`);
 - the XML file format for rules (`readRules`, `writeRules`,
   `validateRulesFile`), and a CSV format with one row per signal, which
