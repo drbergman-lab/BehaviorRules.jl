@@ -30,6 +30,12 @@ using BehaviorRules, Test
     summary = sprint(summarizeRules, rule)
     @test startswith(summary, "behavior \"b\"  [setter]\n  mediator: ")
     @test "cell_type: c\n" * replace(summary, r"^(?=.)"m => "  ") == s
+    #! with no io, to stdout
+    mktemp() do path, io
+        redirect_stdout(() -> summarizeRules(rule), io)
+        close(io)
+        @test read(path, String) == summary
+    end
     #! the readers of a bound rule do not show
     @test sprint(summarizeRules, bindRule(rule, name -> (cell -> cell[Symbol(name)]))) == summary
     for ruleset in rules.rulesets, rule in ruleset.rules
