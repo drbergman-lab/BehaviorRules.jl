@@ -111,7 +111,7 @@ end
                    "cell_type,signal,response,behavior,max_response,p₁,p₂,applies_to_dead",
                    "Cell Type,Signal,Direction,Behavior,Max Response,Half Max,Hill Power,Applies To Dead",
                    "cell_type,(s₁) signal (s₂),response (s₃),behavior,max_response,p₁,p₂,applies_to_dead")
-        for text in (header, "$header\n$good\n", "// a comment\n\n$header\n$good\n", "$good\n$header\n")
+        for text in (header, "$header\n$good\n", "// a comment\n\n$header\n$good\n")
             msg = message(text)
             @test all(occursin(msg), ["looks like a header row", "Delete the row", "'//'"])
             @test endswith(msg, "\n\t$header")

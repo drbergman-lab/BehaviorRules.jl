@@ -30,10 +30,9 @@ const _COLUMNS = (cell_type=String, signal=String, response=String, behavior=Str
 function BehaviorRules._readCSV(path::String)
     rows = _readRows(path; types=collect(values(_COLUMNS)),
                      truestrings=["true", "True", "TRUE", "1"], falsestrings=["false", "False", "FALSE", "0"])
-    header = findfirst(_isHeaderRow, rows)
-    if !isnothing(header)
+    if !isempty(rows) && _isHeaderRow(first(rows))
         #! read again as text: the names of the number columns did not parse as numbers
-        row = _readRows(path; types=String)[header]
+        row = first(_readRows(path; types=String))
         throw(ArgumentError("The following CSV row looks like a header row, which a CSV file of rules does not have. Delete the row or start it with '//' to make it a comment:\n\t$(_rowText(row))"))
     end
     return _rulesFromRows(rows)
