@@ -71,6 +71,9 @@ cell too; see [`deadCellRule`](@ref).
 
 Used directly as an input, a raw signal is the `identity` transformer.
 
+The one kind of name that is not accepted is `"grad(oxygen)"`, for any
+substrate, which PhysiCell allows. Write `"oxygen gradient"` instead.
+
 The field `reader` is the simulator's function for reading the signal, which
 [`bindRule`](@ref) sets; it is `nothing` in a rule as read from a file.
 """
@@ -80,6 +83,7 @@ struct RawSignal{F} <: AbstractSignal
     reader::F
     function RawSignal(name::AbstractString, applies_to_dead::Bool=false, reader=nothing)
         isempty(strip(name)) && throw(ArgumentError("A raw signal must have a name."))
+        _checkSignalName(name)
         return new{typeof(reader)}(name, applies_to_dead, reader)
     end
 end

@@ -85,6 +85,10 @@ transformed:
 </signal>
 ```
 
+The names of raw signals are not interpreted here, except that
+`grad(oxygen)`, for any substrate, is an error. PhysiCell allows that name.
+Write `oxygen gradient` instead.
+
 An `aggregator` signal with no signals is left out with a warning, as is a
 transformer of one.
 

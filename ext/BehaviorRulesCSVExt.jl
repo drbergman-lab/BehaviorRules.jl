@@ -1,7 +1,7 @@
 module BehaviorRulesCSVExt
 
 using BehaviorRules
-using BehaviorRules: _elementary
+using BehaviorRules: _checkSignalName, _elementary
 using CSV
 
 #=
@@ -122,15 +122,9 @@ function _parseSignalColumn(signal::AbstractString)
         isnothing(reference) && throw(ArgumentError("Could not read '$(from[2])' as a number in signal '$signal'."))
         signal = rstrip(from[1])
     end
-    endswith(signal, ")") && throw(ArgumentError(_unrecognizedSignal(signal)))
+    _checkSignalName(signal) #! for a more helpful error than the next line gives
+    endswith(signal, ")") && throw(ArgumentError("Unrecognized signal '$signal'. The only text in parentheses that can follow the name of a signal is '(from <value>)', such as 'oxygen (from 5.0)'."))
     return String(signal), reference, increasing
-end
-
-# What to say about a signal name that ends in a parenthesis other than "(from <value>)".
-function _unrecognizedSignal(signal::AbstractString)
-    gradient = match(r"^grad\((.+)\)$", signal)
-    isnothing(gradient) && return "Unrecognized signal '$signal'. The only text in parentheses that can follow the name of a signal is '(from <value>)', such as 'oxygen (from 5.0)'."
-    return "Unrecognized signal '$signal'. PhysiCell allows this name, but BehaviorRules does not. Write '$(strip(gradient[1])) gradient' instead."
 end
 
 # "increases (hill)" -> ("increases", "hill")
