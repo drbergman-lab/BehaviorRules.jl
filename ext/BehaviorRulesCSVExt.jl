@@ -116,13 +116,21 @@ function _parseSignalColumn(signal::AbstractString)
         signal = lstrip(signal[nextind(signal, close):end])
     end
     reference = nothing
-    if endswith(signal, ")")
-        open = findlast('(', signal)
-        _, value = split(signal[nextind(signal, open):prevind(signal, lastindex(signal))])
-        reference = parse(Float64, value)
-        signal = rstrip(signal[1:prevind(signal, open)])
+    from = match(r"^(.*)\(from\s+(\S+)\s*\)$", signal)
+    if !isnothing(from)
+        reference = tryparse(Float64, from[2])
+        isnothing(reference) && throw(ArgumentError("Could not read '$(from[2])' as a number in signal '$signal'."))
+        signal = rstrip(from[1])
     end
+    endswith(signal, ")") && throw(ArgumentError(_unrecognizedSignal(signal)))
     return String(signal), reference, increasing
+end
+
+# What to say about a signal name that ends in a parenthesis other than "(from <value>)".
+function _unrecognizedSignal(signal::AbstractString)
+    gradient = match(r"^grad\((.+)\)$", signal)
+    isnothing(gradient) && return "Unrecognized signal '$signal'. The only text in parentheses that can follow the name of a signal is '(from <value>)', such as 'oxygen (from 5.0)'."
+    return "Unrecognized signal '$signal'. PhysiCell allows this name, but BehaviorRules does not. Write '$(strip(gradient[1])) gradient' instead."
 end
 
 # "increases (hill)" -> ("increases", "hill")

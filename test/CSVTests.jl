@@ -84,6 +84,17 @@ end
         @test occursin(bad, message(good, bad))
         @test !occursin(good, message(good, bad))
     end
+    for (signal, parts) in ("grad(oxygen)" => ["Unrecognized signal 'grad(oxygen)'", "PhysiCell allows", "'oxygen gradient'"],
+                            "(decreasing) grad(oxygen) (from 5.0)" => ["Unrecognized signal 'grad(oxygen)'", "'oxygen gradient'"],
+                            "oxygen (low)" => ["Unrecognized signal 'oxygen (low)'", "'(from <value>)'"],
+                            "oxygen (above 5.0)" => ["Unrecognized signal 'oxygen (above 5.0)'"],
+                            "oxygen)" => ["Unrecognized signal 'oxygen)'"],
+                            "oxygen (from low)" => ["Could not read 'low' as a number"])
+        bad = "c,$signal,increases,b,1.0,0.5,4.0,0"
+        text = message(good, bad)
+        @test all(occursin(text), [parts; bad])
+        @test !occursin(good, text)
+    end
     #! two sides that disagree show every row of the behavior and no other
     decreasing = "c,x,decreases (linear),b,2.0,0.5,1.5,0"
     text = message(good, decreasing, "c,z,increases,other,1.0,0.5,4.0,0", "d,z,increases,b,1.0,0.5,4.0,0")
