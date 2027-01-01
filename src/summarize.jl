@@ -7,12 +7,17 @@ signal, to read what a rules file says without reading its XML.
 
 """
     summarizeRules([io::IO=stdout,] rules)
+    summarizeRules([io::IO=stdout,] rule::BehaviorRule)
 
 Print an indented summary of every rule in `rules` to `io`: the type of each
 rule, its mediator, the aggregator and max response of each side, and each
 signal with its parameters. `rules` is a [`Rules`](@ref), a vector of
 [`BehaviorRuleset`](@ref), or the path to a rules file, which is read with
 [`readRules`](@ref).
+
+For a single [`BehaviorRule`](@ref), which may be one that [`bindRule`](@ref)
+returned, print the same lines without the cell type, starting at no
+indentation.
 
 # Examples
 ```jldoctest
@@ -24,10 +29,17 @@ cell_type: tumor
     mediator: decreasing_dominant
       increasing_signals  [aggregator=multivariate_hill, max_response=3.0]
         signal "oxygen": PartialHill(half_max=10.0, hill_power=2.0)  [applies_to_dead=false]
+
+julia> summarizeRules(rule)
+behavior "cycle entry"  [setter]
+  mediator: decreasing_dominant
+    increasing_signals  [aggregator=multivariate_hill, max_response=3.0]
+      signal "oxygen": PartialHill(half_max=10.0, hill_power=2.0)  [applies_to_dead=false]
 ```
 """
-summarizeRules(rules::Union{Rules,AbstractVector{BehaviorRuleset},AbstractString}) = summarizeRules(stdout, rules)
+summarizeRules(rules::Union{Rules,AbstractVector{BehaviorRuleset},AbstractString,BehaviorRule}) = summarizeRules(stdout, rules)
 summarizeRules(io::IO, path::AbstractString) = summarizeRules(io, readRules(path))
+summarizeRules(io::IO, rule::BehaviorRule) = _summarizeRule(io, rule, 0)
 summarizeRules(io::IO, rules::Rules) = summarizeRules(io, rules.rulesets)
 function summarizeRules(io::IO, rulesets::AbstractVector{BehaviorRuleset})
     for (i, ruleset) in enumerate(rulesets)

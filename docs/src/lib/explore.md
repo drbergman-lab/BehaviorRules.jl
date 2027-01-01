@@ -22,6 +22,15 @@ aggregator and max response, and each signal with its parameters.
 summarizeRules("cell_rules.xml")
 ```
 
+Given one [`BehaviorRule`](@ref), it prints that rule alone, without the cell
+type and starting at no indentation, to go under a heading of your own. A rule
+returned by [`bindRule`](@ref) prints the same as the rule it was made from.
+
+```julia
+rule = readRules("cell_rules.xml")[1].rules[1]
+summarizeRules(rule)
+```
+
 ## In the browser
 
 [`exportInteractiveHTML`](@ref) writes one HTML file with every rule of a
