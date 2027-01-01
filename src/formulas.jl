@@ -154,13 +154,14 @@ the formula at compile time.
 | `max`               | maxᵢ xᵢ            |
 | `mean`              | (1/n)∑xᵢ           |
 | `median`            | median of xᵢ       |
-| `geometric_mean`    | (∏xᵢ)^(1/n)        |
+| `geometric_mean`    | exp((1/n)∑log(xᵢ)) |
 | `first`             | x₁                 |
 | `custom`            | supplied by the simulator |
 
 The result of `multivariate_hill` is clamped to `[0, 1]`, and an infinite sum
 gives `1`. The values themselves are not clamped: a caller whose values can be
-negative decides what to do with them before aggregating. The `custom`
+negative decides what to do with them before aggregating. `geometric_mean` is
+`0` if a value is zero, and throws a `DomainError` if one is negative. The `custom`
 aggregator throws an [`UnsupportedRuleError`](@ref).
 
 # Examples
@@ -187,7 +188,7 @@ _reduce(::Val{:max},               xs) = maximum(xs)
 _reduce(::Val{:mean},              xs) = mean(xs)
 _reduce(::Val{:median},            xs) = median(xs)
 _reduce(::Val{:median}, xs::NTuple{N,T}) where {N,T<:Real} = _tupleMedian(xs)
-_reduce(::Val{:geometric_mean},    xs) = prod(xs)^(1 / length(xs))
+_reduce(::Val{:geometric_mean},    xs) = exp(sum(log, xs) / length(xs)) #! the product itself could overflow or underflow
 _reduce(::Val{:first},             xs) = first(xs)
 _reduce(::Val{:custom},            xs) = throw(UnsupportedRuleError("custom aggregator: its formula is supplied by the simulator and cannot be evaluated here"))
 
