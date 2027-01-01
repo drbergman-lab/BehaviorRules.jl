@@ -179,7 +179,7 @@ function evalAggregator(agg, signalValues) {
       const m = Math.floor(sorted.length/2);
       return sorted.length % 2 ? sorted[m] : 0.5*(sorted[m-1]+sorted[m]);
     }
-    case "geometric_mean":  return Math.pow(xs.reduce((a,b)=>a*b,1), 1/xs.length);
+    case "geometric_mean":  return Math.exp(xs.reduce((a,b)=>a+Math.log(b),0) / xs.length);
     case "first":           return xs[0];
     case "custom":          throw new UnsupportedRule("custom aggregator");
     default:                throw new UnsupportedRule("unknown aggregator: " + agg.aggregator);

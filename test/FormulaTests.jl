@@ -99,6 +99,27 @@ end
     @test_throws ArgumentError aggregateResponse("average", xs)
 end
 
+@testset "geometric mean" begin
+    geometricMean(xs...) = aggregateResponse(Val(:geometric_mean), xs)
+    #! in range even where the product of the values is not
+    @test geometricMean(1e200, 1e200) ≈ 1e200
+    @test geometricMean(1e-200, 1e-200) ≈ 1e-200
+    @test geometricMean(1e200, 1e-200) ≈ 1.0
+    @test geometricMean(fill(1e-20, 40)...) ≈ 1e-20
+    @test geometricMean(2, 8) ≈ 4.0
+    #! a zero gives zero, whatever the other values
+    @test geometricMean(0.0) == geometricMean(0.0, 5.0) == geometricMean(5.0, 0.0, 1e200) == 0.0
+    @test geometricMean(Inf, 1.0) == Inf
+    @test isnan(geometricMean(NaN, 1.0))
+    @test isnan(geometricMean(0.0, Inf))
+    for xs in ((-4.0,), (-4.0, -1.0), (-4.0, 1.0), (-4.0, 0.0))
+        @test_throws DomainError geometricMean(xs...)
+    end
+    allocations(xs) = (aggregateResponse(Val(:geometric_mean), xs); @allocated aggregateResponse(Val(:geometric_mean), xs))
+    @test allocations((1.0, 2.0, 4.0)) == 0
+    @test allocations(ntuple(float, 40)) == 0
+end
+
 @testset "mediateResponse" begin
     D, U, b_min, b_base, b_max = 0.5, 0.25, 0.0, 1.0, 5.0
     @test mediateResponse("decreasing dominant", D, U, b_min, b_base, b_max) ≈ 0.5 * 0.0 + 0.5 * 2.0

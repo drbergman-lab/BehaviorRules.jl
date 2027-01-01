@@ -45,7 +45,7 @@ See [`aggregateResponse`](@ref).
 | `max`               | maxᵢ xᵢ            |
 | `mean`              | (1/n)∑xᵢ           |
 | `median`            | median of xᵢ       |
-| `geometric_mean`    | (∏xᵢ)^(1/n)        |
+| `geometric_mean`    | (∏xᵢ)^(1/n), computed as exp((1/n)∑log(xᵢ)) |
 | `first`             | x₁                 |
 | `custom`            | your own function; see [Custom aggregators and mediators](@ref) |
 
