@@ -4,7 +4,7 @@ CollapsedDocStrings = true
 
 # Exploring rules
 
-What a rule says and does, away from a simulation: a printed summary, its
+What a rule says and does, away from a simulation: its printed form, its
 value at signal values you choose, a page for the browser, and plots.
 
 A rule may leave its base value and max responses to the simulator.
@@ -14,16 +14,14 @@ are on the page [Rules as a tree](tree.md).
 
 ## As text
 
-[`summarizeRules`](@ref) prints the rules of a file, or rules already read, as
-an indented list: each rule with its type and mediator, each side with its
-aggregator and max response, and each signal with its parameters.
+Rules print themselves in full at the REPL and with `display`, so this prints
+every rule of a file:
 
 ```julia
-summarizeRules("cell_rules.xml")
+display(readRules("cell_rules.xml"))
 ```
 
-Rules also print themselves, as with `println(rules)` or at the REPL. A
-[`BehaviorRule`](@ref) is a box with its mediator and the signals of each side:
+A [`BehaviorRule`](@ref) is a box with its mediator and the signals of each side:
 
 ```jldoctest; setup = :(using BehaviorRules)
 julia> BehaviorRule("cycle entry", Mediator(; decreasing=Branch([PartialHill("pressure", 0.5, 4)], 0.0), increasing=Branch([PartialHill(Reference("oxygen", 5), 21.5, 4)], 3.0)))
@@ -42,11 +40,20 @@ Setter of cycle entry:
 ```
 
 `base` in place of a number is the behavior's value for the cell type, which the
-rule leaves to the simulator. `γ` is the half max and `n` the Hill power; for a signal `from` a
-reference, `γ` is the distance from the reference to the half max.
+rule leaves to the simulator. `γ` is the half max and `n` the Hill power; for a
+signal `from` a reference, `γ` is the distance from the reference to the half max.
 
 A [`BehaviorRuleset`](@ref) prints its cell type and then each of its rules, and
 [`Rules`](@ref) prints each of its rulesets.
+
+To print the full form to an `io`, call `show(io, MIME("text/plain"), rule)`.
+`print`, `string`, and `show(io, rule)` give one line instead, as does a list of
+rules:
+
+```jldoctest; setup = :(using BehaviorRules)
+julia> print(BehaviorRule("cycle entry", Mediator(; increasing=Branch([PartialHill("oxygen", 10, 2)], 3.0))))
+BehaviorRule("cycle entry", setter, 1 increasing signal)
+```
 
 ## In the browser
 
@@ -87,7 +94,7 @@ RecipesBase, which Plots brings with it.
 
 ```@autodocs
 Modules = [BehaviorRules]
-Pages = ["summarize.jl", "html.jl"]
+Pages = ["html.jl"]
 ```
 
 ## Sweeps

@@ -1,11 +1,28 @@
 #=
-How rules are printed. A rule is its type and behavior, then its mediator and
+How rules are printed. The three-argument `show`, which `display` and the REPL
+use, prints them in full. A rule is its type and behavior, then its mediator and
 the signals of each side in a box. A ruleset is its cell type, then its rules,
 and `Rules` is its rulesets. A base value that a rule leaves to the simulator is
-printed as `base`.
+printed as `base`. The two-argument `show`, which `print` and containers use, is
+one line.
 =#
 
 function Base.show(io::IO, rule::BehaviorRule)
+    print(io, "BehaviorRule(", repr(rule.behavior), ", ", ruleType(rule))
+    for (branch, name) in ((rule.mediator.decreasing, "decreasing"), (rule.mediator.increasing, "increasing"))
+        n = length(branch.aggregator.inputs)
+        n == 0 || print(io, ", ", _count(n, "$name signal"))
+    end
+    print(io, ")")
+end
+
+Base.show(io::IO, ruleset::BehaviorRuleset) =
+    print(io, "BehaviorRuleset(", repr(ruleset.cell_type), ", ", _count(length(ruleset.rules), "rule"), ")")
+
+Base.show(io::IO, rules::Rules) =
+    print(io, "Rules(", _count(length(rules), "cell type"), ", ", _count(sum(ruleset -> length(ruleset.rules), rules.rulesets; init=0), "rule"), ")")
+
+function Base.show(io::IO, ::MIME"text/plain", rule::BehaviorRule)
     #! as in evaluateRule: without a base value of its own, a setter takes the cell type's and a rate is 0
     lines = split(_describe(rule.mediator, something(rule.mediator.base_value, ruleType(rule) === :setter ? "base" : 0.0)), '\n')
     width = maximum(textwidth, lines)
@@ -18,13 +35,16 @@ function Base.show(io::IO, rule::BehaviorRule)
     print(io, border)
 end
 
-function Base.show(io::IO, ruleset::BehaviorRuleset)
+function Base.show(io::IO, mime::MIME"text/plain", ruleset::BehaviorRuleset)
     print(io, "Rules for ", ruleset.cell_type, ":")
     isempty(ruleset.rules) && return print(io, " none")
-    print(io, "\n  ", join((_indent(string(rule), 2) for rule in ruleset.rules), "\n\n  "))
+    print(io, "\n  ", join((_indent(repr(mime, rule), 2) for rule in ruleset.rules), "\n\n  "))
 end
 
-Base.show(io::IO, rules::Rules) = isempty(rules.rulesets) ? print(io, "No rules") : join(io, rules.rulesets, "\n\n")
+function Base.show(io::IO, mime::MIME"text/plain", rules::Rules)
+    isempty(rules.rulesets) && return print(io, "No rules")
+    print(io, join((repr(mime, ruleset) for ruleset in rules.rulesets), "\n\n"))
+end
 
 # A number without a trailing ".0" or the last digits of a rounding error.
 _numberText(x::Real) = replace(string(round(Float64(x); sigdigits=10)), r"\.0(?=e|$)" => "")
@@ -32,7 +52,7 @@ _numberText(name::String) = name
 _valueOr(x::Union{Nothing,Real}, name::String) = _numberText(something(x, name))
 
 _indent(text::AbstractString, n::Int) = replace(text, "\n" => "\n" * " "^n)
-_countSignals(n::Int) = "$n signal$(n == 1 ? "" : "s")"
+_count(n::Int, noun::String) = "$n $noun$(n == 1 ? "" : "s")"
 _deadText(applies_to_dead::Bool) = applies_to_dead ? " [applies to dead]" : ""
 
 _describe(m::Mediator) = _describe(m, something(m.base_value, "base"))
@@ -47,7 +67,7 @@ function _describe(m::Mediator, base::Union{Real,String})
 end
 
 function _describe(a::Aggregator)
-    lines = ["$(aggregatorType(a)) aggregator with $(_countSignals(length(a.inputs))):"]
+    lines = ["$(aggregatorType(a)) aggregator with $(_count(length(a.inputs), "signal")):"]
     for (i, input) in enumerate(a.inputs)
         label = "  [$i] "
         push!(lines, label * _indent(_describe(input), length(label)))

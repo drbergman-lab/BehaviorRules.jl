@@ -27,8 +27,7 @@ one definition of:
 - the XML file format for rules (`readRules`, `writeRules`,
   `validateRulesFile`), and a CSV format with one row per signal, which
   `readRules` and `writeRules` also use when the CSV package is loaded;
-- a printed summary of rules (`summarizeRules`), and a readable display of a rule,
-  a ruleset, or all the rules of a file;
+- a readable display of a rule, a ruleset, or all the rules of a file;
 - plots of a rule: an interactive HTML page (`exportInteractiveHTML`) and a
   recipe for Plots.jl.
 
