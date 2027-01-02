@@ -1,6 +1,6 @@
 name = "BehaviorRules"
 uuid = "c7809309-64f3-4698-bfc4-60f6a27be41f"
-version = "0.2.6"
+version = "0.2.7"
 authors = ["Daniel Bergman <danielrbergman@gmail.com> and contributors"]
 
 [deps]
