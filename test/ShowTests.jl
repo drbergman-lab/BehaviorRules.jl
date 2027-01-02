@@ -46,6 +46,27 @@ _full(x) = repr(MIME("text/plain"), x)
     @test rate(; behavior_base=4) == "Accumulator of b from 4 to 9:"
 end
 
+@testset "printing a rule with the simulator's base" begin
+    full(rule, base) = repr(MIME("text/plain"), rule; context=:base => base)
+    setter(; kwargs...) = BehaviorRule("b", Mediator(; increasing=Branch(["x"], 3), kwargs...))
+    #! the base, and a max response that was omitted
+    @test occursin("= (1.5 ≤ 1.5 ≤ 3) ", full(setter(), 1.5))
+    @test occursin("= (0 ≤ 1 ≤ 1) ", full(BehaviorRule("b", Mediator(; decreasing=Branch(["x"], 0), increasing=Branch(["y"]))), 1))
+    @test full(setter(), nothing) == _full(setter())
+    #! a rule's own base value comes first
+    @test full(setter(; base_value=2), 1) == _full(setter(; base_value=2))
+    #! for a rate it is where the behavior starts, not the base of the mediator
+    rate(; kwargs...) = BehaviorRule("b", Mediator(; increasing=Branch(["x"], 3)); type=:accumulator, behavior_saturation=9, kwargs...)
+    @test startswith(full(rate(), 4), "Accumulator of b from 4 to 9:\n")
+    @test occursin("= (0 ≤ 0 ≤ 3) ", full(rate(), 4))
+    @test full(rate(; behavior_base=5), 4) == _full(rate(; behavior_base=5))
+    #! it is the value of one behavior, so not for a list of rules, nor on one line
+    ruleset = BehaviorRuleset("c", [setter()])
+    @test full(ruleset, 1) == _full(ruleset)
+    @test full(Rules([ruleset]), 1) == _full(Rules([ruleset]))
+    @test repr(setter(); context=:base => 1) == repr(setter())
+end
+
 @testset "printing the rules of a cell type and of a file" begin
     a, b = BehaviorRule("a", Mediator(; base_value=1)), BehaviorRule("b", Mediator(; increasing=Branch(["x"], 2)))
     boxed(rule) = "  " * replace(_full(rule), "\n" => "\n  ")
