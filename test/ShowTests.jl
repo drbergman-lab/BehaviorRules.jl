@@ -27,7 +27,7 @@ using BehaviorRules, Test
     nested = Aggregator([RawSignal("a", true), ConstantSignal(2)]; kind=:sum)
     inner = Mediator(; increasing=Branch([Heaviside("g", 10)], 2), base_value=0)
     s = string(BehaviorRule("b", Mediator(; increasing=Branch([Hill(nested, 1, 2), nested, inner, Hill("x", 0.1 + 0.2, 2), Reference("y", 1e6; increasing=false)]))))
-    for part in ("= (base ≤ base ≤ max) ", "[1] Hill on the signal below with γ=1 and n=2:", "[2] sum aggregator with 2 signals:",
+    for part in ("= (base ≤ base ≤ base) ", "[1] Hill on the signal below with γ=1 and n=2:", "[2] sum aggregator with 2 signals:",
                  "#            [1] a [applies to dead] ", "[2] Constant (2) ", "[3] decreasing_dominant mediator (min ≤ base ≤ max) = (0 ≤ 0 ≤ 2)",
                  "[1] increasing g with threshold at 10", "[4] Hill on x with γ=0.3 and n=2", "[5] decreasing y from 1e6")
         @test occursin(part, s)
@@ -36,6 +36,11 @@ using BehaviorRules, Test
 
     @test occursin("(2 ≤ 2 ≤ 2) with no signals", string(BehaviorRule("b", Mediator(; base_value=2))))
     rate(; kwargs...) = first(split(string(BehaviorRule("b", Mediator(); type=:accumulator, behavior_saturation=9, kwargs...)), '\n'))
+    #! the base of a rate is 0, not the simulator's value
+    for (type, saturation) in ((:accumulator, 9), (:attenuator, -9))
+        @test occursin("= (0 ≤ 0 ≤ 3) ", string(BehaviorRule("b", Mediator(; increasing=Branch(["x"], 3)); type, behavior_saturation=saturation)))
+        @test occursin("= (0.5 ≤ 0.5 ≤ 3) ", string(BehaviorRule("b", Mediator(; increasing=Branch(["x"], 3), base_value=0.5); type, behavior_saturation=saturation)))
+    end
     @test rate() == "Accumulator of b from base to 9:"
     @test rate(; behavior_base=4) == "Accumulator of b from 4 to 9:"
 end

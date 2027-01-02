@@ -1,12 +1,13 @@
 #=
 How rules are printed. A rule is its type and behavior, then its mediator and
 the signals of each side in a box. A ruleset is its cell type, then its rules,
-and `Rules` is its rulesets. What a rule leaves to the simulator is printed by name:
-`min`, `base`, or `max`.
+and `Rules` is its rulesets. A base value that a rule leaves to the simulator is
+printed as `base`.
 =#
 
 function Base.show(io::IO, rule::BehaviorRule)
-    lines = split(_describe(rule.mediator), '\n')
+    #! as in evaluateRule: without a base value of its own, a setter takes the cell type's and a rate is 0
+    lines = split(_describe(rule.mediator, something(rule.mediator.base_value, ruleType(rule) === :setter ? "base" : 0.0)), '\n')
     width = maximum(textwidth, lines)
     border = '#'^(width + 6)
     print(io, uppercasefirst(string(ruleType(rule))), " of ", rule.behavior)
@@ -27,17 +28,18 @@ Base.show(io::IO, rules::Rules) = isempty(rules.rulesets) ? print(io, "No rules"
 
 # A number without a trailing ".0" or the last digits of a rounding error.
 _numberText(x::Real) = replace(string(round(Float64(x); sigdigits=10)), r"\.0(?=e|$)" => "")
-_valueOr(x::Union{Nothing,Real}, name::String) = isnothing(x) ? name : _numberText(x)
+_numberText(name::String) = name
+_valueOr(x::Union{Nothing,Real}, name::String) = _numberText(something(x, name))
 
 _indent(text::AbstractString, n::Int) = replace(text, "\n" => "\n" * " "^n)
 _countSignals(n::Int) = "$n signal$(n == 1 ? "" : "s")"
 _deadText(applies_to_dead::Bool) = applies_to_dead ? " [applies to dead]" : ""
 
-function _describe(m::Mediator)
-    base = _valueOr(m.base_value, "base")
-    #! a side with no signals never moves the behavior from its base
-    limit(branch, name) = isnothing(branch.max_response) && isempty(branch.aggregator.inputs) ? base : _valueOr(branch.max_response, name)
-    header = "$(mediatorType(m)) mediator (min ≤ base ≤ max) = ($(limit(m.decreasing, "min")) ≤ $base ≤ $(limit(m.increasing, "max")))"
+_describe(m::Mediator) = _describe(m, something(m.base_value, "base"))
+function _describe(m::Mediator, base::Union{Real,String})
+    #! a max response that was omitted is the base value
+    limits = (something(m.decreasing.max_response, base), base, something(m.increasing.max_response, base))
+    header = "$(mediatorType(m)) mediator (min ≤ base ≤ max) = ($(join(map(_numberText, limits), " ≤ ")))"
     sides = ["> $name signal$(length(branch.aggregator.inputs) == 1 ? "" : "s")\n$(_describe(branch.aggregator))"
              for (name, branch) in ("Decreasing" => m.decreasing, "Increasing" => m.increasing) if !isempty(branch.aggregator.inputs)]
     isempty(sides) && return "$header with no signals"

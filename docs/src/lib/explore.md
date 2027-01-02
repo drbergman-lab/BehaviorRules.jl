@@ -41,8 +41,8 @@ Setter of cycle entry:
 ########################################################################
 ```
 
-`min`, `base`, or `max` in place of a number is a value that the rule leaves to
-the simulator. `γ` is the half max and `n` the Hill power; for a signal `from` a
+`base` in place of a number is the behavior's value for the cell type, which the
+rule leaves to the simulator. `γ` is the half max and `n` the Hill power; for a signal `from` a
 reference, `γ` is the distance from the reference to the half max.
 
 A [`BehaviorRuleset`](@ref) prints its cell type and then each of its rules, and
