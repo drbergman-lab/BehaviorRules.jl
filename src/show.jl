@@ -3,8 +3,8 @@ How rules are printed. The three-argument `show`, which `display` and the REPL
 use, prints them in full. A rule is its type and behavior, then its mediator and
 the signals of each side in a box. A ruleset is its cell type, then its rules,
 and `Rules` is its rulesets. A base value that a rule leaves to the simulator is
-printed as `base`. The two-argument `show`, which `print` and containers use, is
-one line.
+printed as `base`, or as the `:base` of the `IOContext` if that has one. The
+two-argument `show`, which `print` and containers use, is one line.
 =#
 
 function Base.show(io::IO, rule::BehaviorRule)
@@ -23,13 +23,14 @@ Base.show(io::IO, rules::Rules) =
     print(io, "Rules(", _count(length(rules), "cell type"), ", ", _count(sum(ruleset -> length(ruleset.rules), rules.rulesets; init=0), "rule"), ")")
 
 function Base.show(io::IO, ::MIME"text/plain", rule::BehaviorRule)
+    cell_base = something(get(io, :base, nothing), "base")
     #! as in evaluateRule: without a base value of its own, a setter takes the cell type's and a rate is 0
-    lines = split(_describe(rule.mediator, something(rule.mediator.base_value, ruleType(rule) === :setter ? "base" : 0.0)), '\n')
+    lines = split(_describe(rule.mediator, something(rule.mediator.base_value, ruleType(rule) === :setter ? cell_base : 0.0)), '\n')
     width = maximum(textwidth, lines)
     border = '#'^(width + 6)
     print(io, uppercasefirst(string(ruleType(rule))), " of ", rule.behavior)
     ruleType(rule) === :setter ||
-        print(io, " from ", _valueOr(rule.behavior_base, "base"), " to ", _valueOr(rule.behavior_saturation, "saturation"))
+        print(io, " from ", _numberText(something(rule.behavior_base, cell_base)), " to ", _numberText(something(rule.behavior_saturation, "saturation")))
     println(io, ":\n", border)
     foreach(line -> println(io, "#  ", rpad(line, width), "  #"), lines)
     print(io, border)
@@ -38,6 +39,7 @@ end
 function Base.show(io::IO, mime::MIME"text/plain", ruleset::BehaviorRuleset)
     print(io, "Rules for ", ruleset.cell_type, ":")
     isempty(ruleset.rules) && return print(io, " none")
+    #! `repr` leaves out a `:base` in `io`, which is the value of one behavior
     print(io, "\n  ", join((_indent(repr(mime, rule), 2) for rule in ruleset.rules), "\n\n  "))
 end
 
@@ -49,7 +51,6 @@ end
 # A number without a trailing ".0" or the last digits of a rounding error.
 _numberText(x::Real) = replace(string(round(Float64(x); sigdigits=10)), r"\.0(?=e|$)" => "")
 _numberText(name::String) = name
-_valueOr(x::Union{Nothing,Real}, name::String) = _numberText(something(x, name))
 
 _indent(text::AbstractString, n::Int) = replace(text, "\n" => "\n" * " "^n)
 _count(n::Int, noun::String) = "$n $noun$(n == 1 ? "" : "s")"

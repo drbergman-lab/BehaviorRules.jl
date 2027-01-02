@@ -46,6 +46,27 @@ signal `from` a reference, `γ` is the distance from the reference to the half m
 A [`BehaviorRuleset`](@ref) prints its cell type and then each of its rules, and
 [`Rules`](@ref) prints each of its rulesets.
 
+A simulator that knows the cell type's value can have it printed in place of
+`base`, as the `:base` of an `IOContext`:
+
+```jldoctest; setup = :(using BehaviorRules)
+julia> rule = BehaviorRule("cycle entry", Mediator(; decreasing=Branch([PartialHill("pressure", 0.5, 4)], 0.0)));
+
+julia> show(IOContext(stdout, :base => 1.5), MIME("text/plain"), rule)
+Setter of cycle entry:
+#######################################################################
+#  decreasing_dominant mediator (min ≤ base ≤ max) = (0 ≤ 1.5 ≤ 1.5)  #
+#  -----------------------------------------------------------------  #
+#  > Decreasing signal                                                #
+#  multivariate_hill aggregator with 1 signal:                        #
+#    [1] Partial Hill on pressure with γ=0.5 and n=4                  #
+#######################################################################
+```
+
+It is the same `base` that [`evaluateRule`](@ref) takes, and a base value of the
+rule itself is printed instead if there is one. It applies to one rule:
+a ruleset and [`Rules`](@ref) ignore it.
+
 To print the full form to an `io`, call `show(io, MIME("text/plain"), rule)`.
 `print`, `string`, and `show(io, rule)` give one line instead, as does a list of
 rules:
